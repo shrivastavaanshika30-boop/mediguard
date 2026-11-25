@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediGuard Pharmacy</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+/* VOICE   clinical, calm, exact: a dispensary ledger
+   IDEA    the label on a medicine strip: batch code, expiry date, and whether it may leave the counter
+   PICTURE the FEFO allocation list at checkout; the expiry horizon on the overview
+   COLOUR  pharmacy green on cool paper; amber = locked, near-black = expired. TYPE Geist, Geist Mono for codes
+   LAYOUT  dark rail + wide workspace; the rail becomes a top bar under 900px */
+:root{color-scheme:light dark;
+--bg:light-dark(#F3F4F1,#0D1411);--sf:light-dark(#FFFFFF,#151E1A);--sf2:light-dark(#F7F8F6,#1A2520);
+--ln:light-dark(#DEE2DC,#2A3731);--ln2:light-dark(#EEF0EC,#212C27);--inp:light-dark(#C3CAC2,#3C4A44);
+--ink:light-dark(#17201B,#E7EDE9);--mu:light-dark(#59645D,#A2B0A8);
+--br:light-dark(#0E5A47,#46B88F);--onbr:light-dark(#FFFFFF,#04110C);--brs:light-dark(#EEF6F2,#14291F);
+--okb:light-dark(#EAF5EF,#12301F);--okf:light-dark(#0B5A3F,#93E2BF);--okd:light-dark(#9FCDB6,#2C6B50);
+--snb:light-dark(#F6C97F,#5C3B0B);--snf:light-dark(#3A2200,#FFDDA8);--snd:light-dark(#E0A84E,#8A5B1A);
+--exb:light-dark(#262B28,#DDE2DF);--exf:light-dark(#FFFFFF,#111614);
+--erb:light-dark(#FBE7E1,#3B1711);--erf:light-dark(#6E1F0B,#FFB7A6);--erd:light-dark(#D9826B,#8C3B28);
+--wnb:light-dark(#FFF4E2,#271C0B);--wnd:light-dark(#EDC88E,#6B4A1A);--wnf:light-dark(#4A2B05,#F5D6A6);
+--inb:light-dark(#EAF1FC,#101C30);--ind:light-dark(#A9C3EC,#2D4A78);--inf:light-dark(#133B7C,#BCD3FF);
+--bok:light-dark(#2F7D63,#3FA57F);--bsn:#E39B2D;--bex:light-dark(#262B28,#C9D0CC);
+--rail:light-dark(#11201A,#08100C);--focus:light-dark(#1F6FEB,#7CB3FF)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Geist',system-ui,sans-serif;overflow-x:clip}
+a{color:var(--br)}
+.app{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:100vh}
+.rail{background:var(--rail);color:#E7EEEA;padding:18px 12px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:0 8px}
+.logo{width:36px;height:36px;border-radius:10px;background:#2E8A6A;color:#fff;display:grid;place-items:center;flex:none}
+.brand b{display:block;font-size:16px;color:#fff;letter-spacing:-.01em}.brand span{font-size:12px;color:#9DB0A5}
+.rail nav{display:flex;flex-direction:column;gap:14px}.navg{display:flex;flex-direction:column;gap:2px}
+svg{flex:none}
+.navg h3{margin:0;padding:0 12px 6px;font-size:12px;font-weight:600;color:#8FA398}
+.nl{display:flex;align-items:center;gap:11px;min-height:42px;padding:0 11px;border-radius:9px;color:#BFCDC5;text-decoration:none;font-size:14px;white-space:nowrap}
+.nl:hover{background:#1A3028;color:#fff}.nl[aria-current=page]{background:#24443A;color:#fff;font-weight:600}
+.cnt{margin-left:auto;font-size:12px;font-weight:600;color:#3A2200;background:#F2BD6B;border-radius:999px;padding:1px 8px}
+.foot{margin-top:auto;display:flex;flex-direction:column;gap:12px;padding-top:12px;border-top:1px solid #24382F}
+.job{display:flex;gap:10px;padding:12px;border-radius:10px;background:#182A22;font-size:12px;color:#A9BBB1}
+.job b{display:block;font-size:13px;color:#E7EEEA}.dot{width:8px;height:8px;border-radius:9px;background:#6FD1A9;margin-top:6px;flex:none}.dot.st{background:#F2BD6B}
+.who{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#A9BBB1}
+.who select{background:#182A22;color:#fff;border-color:#2F463B}.who .mono{color:#8FA398}
+.work{display:flex;flex-direction:column;min-width:0}
+.demo{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px clamp(16px,3vw,32px);background:var(--sf);border-bottom:1px solid var(--ln);font-size:13px;color:var(--mu)}
+.demo b{color:var(--ink)}.tag{font-size:12px;font-weight:600;background:var(--inb);color:var(--inf);border-radius:6px;padding:2px 8px}
+main{padding:24px clamp(16px,3vw,32px) 64px;display:flex;flex-direction:column;gap:20px;max-width:1340px;width:100%}
+.phead{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;justify-content:space-between}
+.phead h1{margin:0;font-size:clamp(24px,3vw,30px);line-height:1.1;letter-spacing:-.015em;text-wrap:balance}
+.phead .sub{margin:0 0 4px;font-size:13px;color:var(--mu)}.acts{display:flex;flex-wrap:wrap;gap:10px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.card.flush{padding:18px 0 6px}.card.flush>.ch{padding:0 20px}
+.card h2{margin:0;font-size:16px;font-weight:600}.ch{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:baseline}
+.ch p{margin:2px 0 0;font-size:13px;color:var(--mu);flex-basis:100%}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.row.st{align-items:stretch}
+.g2{flex:2 1 540px}.g1{flex:1 1 320px}.g3{flex:3 1 540px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.kpi{gap:6px}.kpi .l{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mu)}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}
+.kpi .v{font-size:clamp(24px,2.6vw,30px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi .v small{font-size:15px;font-weight:500;color:var(--mu)}.kpi .s{font-size:13px;color:var(--mu)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--inp);background:var(--sf);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--sf2)}.btn.pri{background:var(--br);border-color:var(--br);color:var(--onbr)}.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}.btn.big{min-height:52px;font-size:16px;width:100%;border-radius:12px}
+.btn:disabled{background:var(--ln2);border-color:var(--ln);color:var(--mu);cursor:not-allowed;filter:none}
+.ib{width:44px;height:44px;border-radius:10px;border:1px solid var(--inp);background:var(--sf);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}.ib.gh{border-color:transparent;background:transparent;color:var(--mu)}
+.link{background:none;border:0;padding:0;font:inherit;color:var(--br);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--inp);border-radius:10px;background:var(--sf);color:var(--ink);width:100%}
+input[type=checkbox]{width:20px;min-height:20px;height:20px;accent-color:var(--br)}
+.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}.f .h{font-size:12px;color:var(--mu);font-weight:400}
+.f .e{font-size:13px;color:var(--erf);font-weight:500}.f.bad input,.f.bad select{border-color:var(--erd);border-width:2px}
+.req{color:var(--erf)}.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.srch{display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--inp);border-radius:10px;background:var(--sf);min-height:44px}
+.srch input{border:0;padding:0;min-height:40px;outline:none;background:transparent}.srch:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;border:1px solid transparent;line-height:1.4}
+.p-ok{background:var(--okb);color:var(--okf);border-color:var(--okd)}.p-soon{background:var(--snb);color:var(--snf);border-color:var(--snd)}
+.p-exp{background:var(--exb);color:var(--exf)}.p-man{background:var(--sf);color:var(--ink);border:1px dashed var(--mu)}.p-empty{background:var(--ln2);color:var(--mu)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;font-weight:500;color:var(--mu);text-align:left;padding:8px 12px;border-bottom:1px solid var(--ln);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--ln2);vertical-align:top}
+th:first-child,td:first-child{padding-left:20px}th:last-child,td:last-child{padding-right:20px}
+tr.sel td{background:var(--brs)}tfoot td{font-weight:600;border-bottom:0}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.mono{font-family:'Geist Mono',ui-monospace,monospace}
+.mu{color:var(--mu)}.sm{font-size:12px}.b{font-weight:600}.nw{white-space:nowrap}.t-ok{color:var(--okf);font-weight:600}.t-err{color:var(--erf);font-weight:600}.t-sn{color:var(--wnf);font-weight:500}
+.scroll{overflow-x:auto}
+.banner{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:12px;border:1px solid var(--wnd);background:var(--wnb);color:var(--wnf)}
+.banner.in{border-color:var(--ind);background:var(--inb);color:var(--inf)}.banner .bt{display:flex;gap:12px;align-items:flex-start;flex:1 1 420px}
+.banner p{margin:2px 0 0;font-size:14px;line-height:1.45}.banner strong{font-size:15px}
+.bars{display:flex;flex-direction:column;gap:9px}
+.br{display:grid;grid-template-columns:98px minmax(0,1fr) 130px;gap:12px;align-items:center;font-size:13px}
+.track{height:14px;border-radius:999px;background:var(--ln2);overflow:hidden;display:flex}.fill{height:100%}
+.lockrow{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;color:var(--wnf)}.lockrow::after{content:"";flex:1;border-top:2px dashed var(--snd)}
+.list{display:flex;flex-direction:column}.li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--ln2);align-items:center}
+.stk{display:flex;height:8px;border-radius:9px;overflow:hidden;background:var(--ln2);margin:6px 0 4px}
+.line{display:flex;flex-direction:column;gap:12px;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:14px 16px}
+.line.bad{border-color:var(--erd)}.lt{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.ln{display:flex;flex-direction:column;gap:2px;flex:1 1 220px}
+.ln b{font-size:16px}.ln span{font-size:13px}.qty{display:flex;gap:4px;align-items:center}.qty input{width:64px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;padding:0 6px}
+.line .sub{min-width:100px;font-weight:600;font-size:16px}
+.alert{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:9px;background:var(--erb);color:var(--erf);font-size:14px}
+.alert>span{display:flex;gap:8px;align-items:flex-start;flex:1 1 260px}
+.res{border:1px solid var(--ln);border-radius:10px;overflow:hidden}.ri{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-top:1px solid var(--ln2)}
+.ri:first-child{border-top:0}.ri.off{background:var(--sf2)}
+.ag{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--ln2)}.agh{display:flex;justify-content:space-between;gap:12px}
+.al{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.al li{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;font-size:13px}.al li>div{flex:1}
+.al .use{background:var(--brs)}.al .skip{background:var(--sf2);color:var(--mu)}.al .short{background:var(--erb);color:var(--erf);font-weight:600}
+.step{width:22px;height:22px;border-radius:99px;background:var(--br);color:var(--onbr);font-size:12px;font-weight:600;display:grid;place-items:center;flex:none}
+.step.ss{background:var(--snb);color:var(--snf)}.step.sx{background:var(--exb);color:var(--exf)}.take{color:var(--okf);font-size:14px;font-variant-numeric:tabular-nums}
+.tot{display:flex;flex-direction:column;gap:8px;font-size:14px}.tot div{display:flex;justify-content:space-between}
+.tot .gt{padding-top:10px;border-top:1px solid var(--ln2);align-items:baseline}.tot .gt b{font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.note{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mu);line-height:1.45}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--inp);background:var(--sf);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip .n{font-variant-numeric:tabular-nums;opacity:.8}
+.seg{display:inline-flex;border:1px solid var(--inp);border-radius:10px;padding:3px;gap:3px;background:var(--sf)}
+.seg button{min-height:38px;padding:0 14px;border-radius:8px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:500;cursor:pointer}.seg button[aria-selected=true]{background:var(--br);color:var(--onbr)}
+.panel{position:sticky;top:16px}.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;font-size:14px}.dl dt{color:var(--mu)}.dl dd{margin:0;text-align:right}
+.box{padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.45}.box.sn{background:var(--wnb);color:var(--wnf);border:1px solid var(--wnd)}.box.ex{background:var(--sf2);border:1px solid var(--ln)}
+.box.ok{background:var(--okb);color:var(--okf);border:1px solid var(--okd)}.box.er{background:var(--erb);color:var(--erf);border:1px solid var(--erd)}.box.in{background:var(--inb);color:var(--inf);border:1px solid var(--ind)}
+details.sale{border-top:1px solid var(--ln2)}details.sale summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:90px 150px minmax(0,1fr) 150px 110px;gap:12px;padding:12px 20px;align-items:center;font-size:14px}
+details.sale summary::-webkit-details-marker{display:none}details.sale[open] summary{background:var(--sf2)}details.sale summary:hover{background:var(--sf2)}
+.empty{padding:28px 20px;text-align:center;color:var(--mu);font-size:14px}
+.restr{align-items:flex-start;max-width:640px}
+.scrim{position:fixed;inset:0;background:rgba(8,14,11,.55);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;overflow-y:auto;z-index:50}
+.dlg{background:var(--sf);color:var(--ink);border-radius:16px;max-width:620px;width:100%;padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:16px;animation:rise .18s ease-out}
+.dlg h2{margin:0;font-size:22px;letter-spacing:-.01em}.dh{display:flex;gap:14px;align-items:flex-start}.dic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none}
+.checks{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:14px}.checks li{display:flex;gap:8px;align-items:flex-start}
+.log{margin:8px 0 0;padding:12px 14px 12px 34px;background:var(--sf2);border-radius:10px;font-size:12px;line-height:1.6;overflow-x:auto}
+.rc td,.rc th{padding-left:0;padding-right:0}.rc td:last-child{text-align:right}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-size:14px;z-index:60;max-width:min(560px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+.mx td,.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}
+@keyframes rise{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.dlg{animation:none}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}
+.rail{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px}
+.rail nav{order:3;flex-basis:100%;display:flex;flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:2px}.navg{display:contents}.navg h3{display:none}.nl{flex:none}
+.foot{margin:0 0 0 auto;border:0;padding:0;flex-direction:row}.job{display:none}.who{min-width:200px}.who .mono,.who>span:first-child{display:none}
+.panel{position:static}details.sale summary{grid-template-columns:1fr auto;gap:2px 12px}details.sale summary .hm{display:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding:10px 16px}.stack td{display:flow-root;border:0;padding:3px 0!important;padding-inline-start:8em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mu);font-size:12px}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--ln2)}
+.br{grid-template-columns:72px minmax(0,1fr);}.br .bv{grid-column:2;font-size:12px}.dlg{padding:18px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+  <aside class="rail" id="rail" aria-label="MediGuard"></aside>
+  <div class="work">
+    <div class="demo" id="demo"></div>
+    <main id="view" tabindex="-1"></main>
+  </div>
+</div>
+<div id="modal"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script>
+{
+/* ---------- utilities ---------- */
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseISO = (s) => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseISO(s); d.setDate(d.getDate() + n); return isoOf(d); };
+const diffDays = (a, b) => Math.round((parseISO(a) - parseISO(b)) / 86400000);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const fmtD = (s) => { const d = parseISO(s); return `${pad(d.getDate())} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
+const fmtLong = (s) => { const d = parseISO(s); return `${WD[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
+const fmtT = (s) => s.slice(11, 16);
+const fmtStamp = (s) => !s ? 'not run yet' : (s.slice(0, 10) === today() ? 'today ' : fmtD(s) + ', ') + fmtT(s);
+const inr = (n) => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const inr0 = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+const num = (n) => Number(n).toLocaleString('en-IN');
+const r2 = (n) => Math.round(n * 100) / 100;
+const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+const plural = (n, w, p) => `${num(n)} ${n === 1 ? w : (p || (/(ch|sh|s|x)$/.test(w) ? w + 'es' : w + 's'))}`;
+const realToday = () => isoOf(new Date());
+const today = () => (API.on && S.meta.serverToday) ? S.meta.serverToday : addDays(realToday(), S.meta.offset || 0);
+const nowStamp = () => { const d = new Date(); return `${today()}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const sv = (p, s = 18, w = 1.8) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const IC = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 8v8M12 8v8M16 8v8"/>',
+  receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+  layers: '<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+  truck: '<path d="M2 6h12v10H2z"/><path d="M14 9h4l4 4v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+  pill: '<path d="M10.5 20.5 3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7z"/><path d="m8.5 8.5 7 7"/>',
+  building: '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/>',
+  alarm: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M5 3 2 6M19 3l3 3"/>',
+  users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M19 8v6M16 11h6"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>', alert: '<path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/>',
+  shield: '<path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z"/><path d="M12 8v8M8 12h8"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>', copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+  next: '<path d="M5 12h14M13 6l6 6-6 6"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
+};
+
+/* ---------- state ---------- */
+const KEY = 'mediguard-demo-v1';
+const ROLES = {
+  pharmacist: { label: 'Pharmacist', user: 'Ritu Mehta', pg: 'mediguard_pharmacist', perms: ['sell', 'receive', 'refresh'] },
+  auditor: { label: 'Auditor', user: 'Neha Bansal', pg: 'mediguard_auditor', perms: [] },
+  admin: { label: 'Store admin', user: 'Vikram Sethi', pg: 'mediguard_hr_admin', perms: ['sell', 'receive', 'refresh', 'lock', 'masters', 'staff'] }
+};
+const S = {
+  db: null,
+  meta: { offset: 0, nightly: true, lastRefresh: null, lastChanges: [], concurrency: false },
+  role: 'pharmacist',
+  ui: {
+    route: 'overview', cart: { customer: 'Walk-in customer', lines: [], query: '' },
+    bf: 'all', bq: '', sel: undefined, panelMsg: null,
+    salesMode: 'bills', salesQ: '', salesRange: '30', trace: '', open: new Set(),
+    rcv: null, rcvErr: {}, medQ: '', addMed: false, medF: { name: '', mfr: '', cat: '', price: '' }, medErr: '',
+    addSup: false, supF: { name: '', contact: '', phone: '', lic: '' }, supErr: '',
+    addStaff: false, stF: { name: '', title: '', dept: 'PHARMACY', hire: '' }, stErr: '', resetArm: false
+  }
+};
+// Live mode: when this page is served by the MediGuard API (api/server.js), data comes from PostgreSQL.
+const API = { on: false };
+const can = (p) => ROLES[S.role].perms.includes(p);
+const save = () => { if (API.on) return; try { localStorage.setItem(KEY, JSON.stringify({ v: 1, db: S.db, meta: S.meta, role: S.role })); } catch (e) { /* storage unavailable: keep in memory */ } };
+const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.v === 1 && o.db) { S.db = o.db; S.meta = Object.assign(S.meta, o.meta); S.role = ROLES[o.role] ? o.role : 'pharmacist'; return true; } } catch (e) { } return false; };
+
+/* ---------- database engine: mirrors sql/01–07 ---------- */
+class DbError extends Error { constructor(msg, extra) { super(msg); Object.assign(this, extra || {}); } }
+const requirePerm = (p, what) => { if (!can(p)) throw new DbError(`permission denied for ${what}`, { code: '42501' }); };
+const med = (id) => S.db.medicines.find((m) => m.medicine_id === id);
+const sup = (id) => S.db.suppliers.find((s) => s.supplier_id === id);
+const batch = (id) => S.db.inventory_batches.find((b) => b.batch_id === id);
+const liveDays = (b) => diffDays(b.expiry_date, today());
+const fefo = (a, b) => a.expiry_date.localeCompare(b.expiry_date) || a.batch_id - b.batch_id;
+
+// trg_inventory_batches_expiry_guard → fn_evaluate_batch_expiry_and_lock()
+function evaluateBatch(NEW, OLD, op) {
+  if (!(NEW.expiry_date > NEW.manufacture_date)) throw new DbError(`Invalid batch dates: expiry date (${fmtD(NEW.expiry_date)}) must be after manufacture date (${fmtD(NEW.manufacture_date)})`, { field: 'exp' });
+  if (!(Number.isInteger(NEW.quantity_received) && NEW.quantity_received > 0)) throw new DbError(`Invalid quantity received (${NEW.quantity_received}): must be greater than 0`, { field: 'qty' });
+  if (!(NEW.current_stock >= 0 && NEW.current_stock <= NEW.quantity_received)) throw new DbError(`Invalid current stock (${NEW.current_stock}): must be between 0 and quantity received (${NEW.quantity_received})`, { field: 'qty' });
+  const d = diffDays(NEW.expiry_date, today());
+  const unlocking = op === 'UPDATE' && OLD.is_locked && NEW.is_locked === false;
+  if (d < 0) {
+    if (unlocking) throw new DbError(`Cannot unlock batch ${NEW.batch_code}: it expired ${plural(-d, 'day')} ago`);
+    NEW.expiry_status = 'EXPIRED'; NEW.is_locked = true;
+  } else if (d <= 30) {
+    if (unlocking) throw new DbError(`Cannot unlock batch ${NEW.batch_code}: expires in ${plural(d, 'day')} (within 30-day threshold)`);
+    NEW.expiry_status = 'EXPIRING_SOON'; NEW.is_locked = true;
+  } else {
+    if (op === 'UPDATE' && (OLD.expiry_status === 'EXPIRED' || OLD.expiry_status === 'EXPIRING_SOON') && NEW.is_locked === OLD.is_locked) NEW.is_locked = false;
+    NEW.expiry_status = 'ACTIVE';
+  }
+  NEW.updated_at = nowStamp();
+  return NEW;
+}
+function updateBatch(b, changes) { const NEW = Object.assign({}, b, changes); evaluateBatch(NEW, b, 'UPDATE'); Object.assign(b, NEW); }
+function insertBatch(f, system) {
+  if (!system) requirePerm('receive', 'INSERT on inventory_batches');
+  const db = S.db;
+  const row = { batch_id: db.seq.batch++, medicine_id: f.medicine_id, supplier_id: f.supplier_id, batch_code: String(f.batch_code || '').trim().toUpperCase(), manufacture_date: f.manufacture_date, expiry_date: f.expiry_date, quantity_received: f.quantity, current_stock: f.quantity, expiry_status: 'ACTIVE', is_locked: false, updated_at: null };
+  if (!row.batch_code) throw new DbError('Batch code is required (NOT NULL)', { field: 'code' });
+  if (!row.manufacture_date) throw new DbError('Manufacture date is required (NOT NULL)', { field: 'mfg' });
+  if (!row.expiry_date) throw new DbError('Expiry date is required (NOT NULL)', { field: 'exp' });
+  evaluateBatch(row, null, 'INSERT');
+  if (!med(row.medicine_id)) throw new DbError('Medicine does not exist (foreign key)', { field: 'med' });
+  if (!sup(row.supplier_id)) throw new DbError('Supplier does not exist (foreign key)', { field: 'sup' });
+  if (db.inventory_batches.some((b) => b.medicine_id === row.medicine_id && b.batch_code === row.batch_code)) throw new DbError(`Batch code ${row.batch_code} already exists for this medicine (uq_med_batch_code)`, { field: 'code' });
+  db.inventory_batches.push(row); save(); return row;
+}
+function setLock(id, locked) {
+  requirePerm('lock', 'UPDATE (is_locked) on inventory_batches');
+  const b = batch(id); updateBatch(b, { is_locked: locked }); save(); return b;
+}
+// sp_refresh_all_batch_expiry_statuses()
+function refreshAll(auto) {
+  if (!auto) requirePerm('refresh', 'procedure sp_refresh_all_batch_expiry_statuses');
+  const changes = [];
+  for (const b of S.db.inventory_batches) {
+    const before = b.expiry_status; updateBatch(b, {});
+    if (b.expiry_status !== before) changes.push({ batch_id: b.batch_id, from: before, to: b.expiry_status });
+  }
+  S.meta.lastRefresh = auto ? `${today()}T00:05` : nowStamp();
+  S.meta.lastChanges = changes; save(); return changes;
+}
+// fn_get_available_fifo_stock() filter
+const isSellable = (b) => b.current_stock > 0 && !b.is_locked && b.expiry_status === 'ACTIVE' && liveDays(b) > 30;
+const availableFifo = (id) => sum(S.db.inventory_batches.filter((b) => b.medicine_id === id && isSellable(b)), (b) => b.current_stock);
+// sp_process_fifo_sale(): one transaction, FEFO order (expiry_date ASC, batch_id ASC), all-or-nothing
+function processFifoSale(customer, items, opt) {
+  if (!(opt && opt.system)) requirePerm('sell', 'procedure sp_process_fifo_sale');
+  const db = S.db, log = ['BEGIN'];
+  const snap = JSON.stringify({ b: db.inventory_batches, s: db.sales_transactions, i: db.sale_items });
+  let saleId = null;
+  try {
+    if (!customer || !customer.trim()) throw new DbError('customer_name cannot be empty (NOT NULL)');
+    if (!items.length) throw new DbError('A sale needs at least one item');
+    const sale = { sale_id: db.seq.sale++, customer_name: customer.trim().slice(0, 150), sale_date: nowStamp(), total_amount: 0 };
+    saleId = sale.sale_id; db.sales_transactions.push(sale);
+    log.push(`INSERT INTO sales_transactions → sale_id ${sale.sale_id}`);
+    let total = 0;
+    for (const it of items) {
+      const m = med(it.medicine_id);
+      if (!m) throw new DbError(`Medicine ID ${it.medicine_id} does not exist`);
+      if (!(Number.isInteger(it.quantity) && it.quantity > 0)) throw new DbError(`Invalid quantity for ${m.medicine_name}: must be greater than 0`, { medicine_id: m.medicine_id });
+      const bs = db.inventory_batches.filter((b) => b.medicine_id === m.medicine_id && isSellable(b)).sort(fefo);
+      const avail = sum(bs, (b) => b.current_stock);
+      log.push(`SELECT … FOR UPDATE · ${m.medicine_name}: ${plural(bs.length, 'sellable batch', 'sellable batches')}, ${plural(avail, 'unit')}`);
+      if (avail < it.quantity) throw new DbError(`Insufficient sellable FIFO stock for ${m.medicine_name}: requested ${it.quantity}, available ${avail}`, { medicine_id: m.medicine_id, requested: it.quantity, available: avail });
+      let rem = it.quantity;
+      for (const b of bs) {
+        if (rem <= 0) break;
+        const take = Math.min(rem, b.current_stock); rem -= take;
+        const before = b.current_stock;
+        updateBatch(b, { current_stock: before - take });
+        const sub = r2(take * m.unit_price);
+        db.sale_items.push({ item_id: db.seq.item++, sale_id: sale.sale_id, batch_id: b.batch_id, quantity_sold: take, unit_price: m.unit_price, subtotal: sub });
+        total = r2(total + sub);
+        log.push(`UPDATE ${b.batch_code} current_stock ${before} → ${b.current_stock}; INSERT sale_items ${take} × ${inr(m.unit_price)}`);
+      }
+    }
+    sale.total_amount = total;
+    log.push(`UPDATE sales_transactions SET total_amount = ${total.toFixed(2)}`, 'COMMIT');
+    save();
+    return { sale, log };
+  } catch (e) {
+    const o = JSON.parse(snap);
+    db.inventory_batches = o.b; db.sales_transactions = o.s; db.sale_items = o.i;
+    log.push(`ERROR: ${e.message}`, 'ROLLBACK · every change above is undone');
+    e.log = log; e.skippedId = saleId; save();
+    throw e;
+  }
+}
+function insertMedicine(f) {
+  requirePerm('masters', 'INSERT on medicines');
+  const name = f.name.trim(), mfr = f.mfr.trim(), cat = f.cat.trim(), price = Number(f.price);
+  if (!name || !mfr || !cat) throw new DbError('Name, manufacturer and category are required');
+  if (!(price > 0)) throw new DbError('Unit price must be greater than 0 (CHECK unit_price > 0)');
+  if (S.db.medicines.some((m) => m.medicine_name.toLowerCase() === name.toLowerCase() && m.manufacturer.toLowerCase() === mfr.toLowerCase())) throw new DbError(`${name} by ${mfr} already exists (uq_medicine_name_manufacturer)`);
+  const m = { medicine_id: S.db.seq.medicine++, medicine_name: name, manufacturer: mfr, category: cat, unit_price: r2(price), created_at: nowStamp() };
+  S.db.medicines.push(m); save(); return m;
+}
+function insertSupplier(f) {
+  requirePerm('masters', 'INSERT on suppliers');
+  const name = f.name.trim(), lic = f.lic.trim().toUpperCase();
+  if (!name || !lic) throw new DbError('Supplier name and licence number are required');
+  if (S.db.suppliers.some((s) => s.license_number === lic)) throw new DbError(`Licence ${lic} is already registered (UNIQUE license_number)`);
+  const s = { supplier_id: S.db.seq.supplier++, supplier_name: name, contact_person: f.contact.trim(), phone: f.phone.trim(), license_number: lic, created_at: nowStamp() };
+  S.db.suppliers.push(s); save(); return s;
+}
+function insertStaff(f) {
+  requirePerm('staff', 'INSERT on staff_records');
+  if (!f.name.trim() || !f.title.trim()) throw new DbError('Full name and role title are required');
+  if (!['HR', 'ADMIN', 'PHARMACY', 'INVENTORY'].includes(f.dept)) throw new DbError('Department must be HR, ADMIN, PHARMACY or INVENTORY (CHECK)');
+  const s = { staff_id: S.db.seq.staff++, full_name: f.name.trim(), role_title: f.title.trim(), department: f.dept, hire_date: f.hire || today(), is_active: true };
+  S.db.staff_records.push(s); save(); return s;
+}
+
+/* ---------- live mode: the same actions, sent to api/server.js and PostgreSQL ---------- */
+async function api(method, path, body) {
+  const r = await fetch('/api' + path, { method, headers: { 'Content-Type': 'application/json', 'X-Role': S.role }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new DbError(j.error || `Server error ${r.status}`, { code: j.code });
+  return j;
+}
+async function pull() {
+  const j = await api('GET', '/snapshot');
+  if (!Array.isArray(j.medicines)) throw new Error('Not a MediGuard server');
+  S.db = { suppliers: j.suppliers, medicines: j.medicines, inventory_batches: j.inventory_batches, sales_transactions: j.sales_transactions, sale_items: j.sale_items, staff_records: j.staff_records, seq: {} };
+  S.meta.serverToday = j.today; S.meta.lastRefresh = j.lastRefresh; S.meta.lastChanges = j.lastChanges || [];
+}
+const fieldOf = (msg) => /batch code|uq_med_batch_code|duplicate/i.test(msg) ? 'code' : /shelf life|expiry/i.test(msg) ? 'exp' : /manufacture/i.test(msg) ? 'mfg' : /quantity|stock/i.test(msg) ? 'qty' : /medicine/i.test(msg) ? 'med' : /supplier/i.test(msg) ? 'sup' : 'code';
+async function doSale(customer, items) {
+  if (!API.on) return processFifoSale(customer, items);
+  try {
+    const r = await api('POST', '/sales', { customer_name: customer, items });
+    await pull();
+    const sale = S.db.sales_transactions.find((s) => s.sale_id === r.sale_id);
+    return { sale, log: [`CALL sp_process_fifo_sale('${customer}', ${plural(items.length, 'item')}, NULL, NULL)`, 'Inside one transaction: FEFO batches locked FOR UPDATE, stock deducted, line items inserted', `p_sale_id = ${r.sale_id}, p_total_amount = ${Number(r.total_amount).toFixed(2)}`, 'COMMIT'] };
+  } catch (e) {
+    const m = /medicine_id\s*(\d+)/i.exec(e.message), sh = /short by\s*(\d+)/i.exec(e.message);
+    if (m) { const it = items.find((i) => i.medicine_id === Number(m[1])); e.medicine_id = Number(m[1]); if (it && sh) { e.requested = it.quantity; e.available = it.quantity - Number(sh[1]); } }
+    e.log = ['CALL sp_process_fifo_sale(…)', `ERROR: ${e.message}`, 'ROLLBACK · PostgreSQL undid the whole sale'];
+    await pull().catch(() => {});
+    throw e;
+  }
+}
+async function doInsertBatch(f) { if (!API.on) return insertBatch(f); try { const row = await api('POST', '/batches', f); await pull(); return row; } catch (e) { e.field = fieldOf(e.message); throw e; } }
+async function doLock(id, locked) { if (!API.on) return setLock(id, locked); try { const row = await api('PATCH', `/batches/${id}/lock`, { locked }); await pull(); return row; } catch (e) { await pull().catch(() => {}); throw e; } }
+async function doRefresh() { if (!API.on) return refreshAll(false); const j = await api('POST', '/refresh'); await pull(); return j.changes; }
+async function doInsert(kind, f) { if (!API.on) return ({ medicines: insertMedicine, suppliers: insertSupplier, staff: insertStaff })[kind](f); const row = await api('POST', '/' + kind, f); await pull(); return row; }
+
+/* ---------- seed data (sample pharmacy, dates relative to the day it is first opened) ---------- */
+function seed() {
+  const T = realToday();
+  S.meta = { offset: -1, nightly: true, lastRefresh: null, lastChanges: [], concurrency: false };
+  const db = S.db = { suppliers: [], medicines: [], inventory_batches: [], sales_transactions: [], sale_items: [], staff_records: [], seq: { supplier: 1, medicine: 1, batch: 1001, sale: 10301, item: 50001, staff: 1 } };
+  [['NCR Pharma Distributors', 'Rakesh Gupta', '98100 23417', '20B/HR/GGN/2023/1142'], ['Shree Balaji Medical Agencies', 'Sunil Agarwal', '98111 60328', '20B/DL/SD/2022/0871'], ['Aarogya Wholesale', 'Pooja Nair', '99580 11764', '21B/HR/GGN/2024/0219'], ['Medline North', 'Harpreet Singh', '98734 50982', '20B/HR/FBD/2021/0657'], ['Capital Drug House', 'Imran Qureshi', '98990 74215', '21B/DL/ND/2023/1310']]
+    .forEach(([n, c, p, l]) => db.suppliers.push({ supplier_id: db.seq.supplier++, supplier_name: n, contact_person: c, phone: p, license_number: l, created_at: T + 'T09:00' }));
+  [['Amoxicillin 500mg', 'Ardent Pharma', 'Antibiotic', 10], ['Paracetamol 650mg', 'Medisun Labs', 'Analgesic', 2.5], ['Pantoprazole 40mg', 'Kairo Healthcare', 'Antacid', 7.5], ['Azithromycin 500mg', 'Vellore Generics', 'Antibiotic', 24], ['Cetirizine 10mg', 'Medisun Labs', 'Antihistamine', 1.8], ['ORS sachet, WHO formula', 'Kairo Healthcare', 'Rehydration', 21], ['Metformin 500mg', 'Ardent Pharma', 'Antidiabetic', 3.2], ['Atorvastatin 10mg', 'Vellore Generics', 'Cardiac', 6.8], ['Amlodipine 5mg', 'Kairo Healthcare', 'Cardiac', 2.9], ['Vitamin D3 60,000 IU', 'Medisun Labs', 'Supplement', 32], ['Azithromycin 250mg', 'Vellore Generics', 'Antibiotic', 12], ['Amoxicillin 250mg', 'Ardent Pharma', 'Antibiotic', 6]]
+    .forEach(([n, mf, c, p]) => db.medicines.push({ medicine_id: db.seq.medicine++, medicine_name: n, manufacturer: mf, category: c, unit_price: p, created_at: T + 'T09:00' }));
+  // code, medicine, supplier, expiry offset (days from today), received, in stock now, manual lock
+  [['AMX-4471A', 1, 1, -5, 100, 12], ['AMX-4502B', 1, 1, 30, 100, 18], ['AMX-4519C', 1, 2, 31, 100, 20], ['AMX-4688A', 1, 1, 180, 100, 50],
+   ['PCM-7120A', 2, 3, 16, 300, 40], ['PCM-7216B', 2, 3, 82, 200, 10], ['PCM-7044Z', 2, 3, -60, 200, 0],
+   ['PAN-3307A', 3, 2, 98, 100, 15], ['PAN-3392C', 3, 2, 298, 60, 30], ['AZT-9104D', 4, 4, 20, 30, 6], ['AZT-9121B', 4, 4, 57, 60, 24],
+   ['CTZ-5530A', 5, 5, -3, 200, 40], ['ORS-6612B', 6, 3, 8, 50, 26], ['MET-2201A', 7, 1, 45, 300, 120], ['MET-2290B', 7, 1, 320, 300, 300],
+   ['ATV-8102A', 8, 4, 74, 150, 90, true], ['ATV-8168C', 8, 4, 260, 100, 100], ['AML-6120B', 9, 5, 30, 100, 35], ['AML-6177A', 9, 5, 210, 200, 140],
+   ['VTD-1407A', 10, 2, 240, 40, 28], ['AZQ-9010B', 11, 4, -9, 20, 8], ['AZQ-9033A', 11, 4, 22, 30, 14], ['AMQ-4410A', 12, 1, 27, 40, 22]]
+    .forEach(([code, mi, si, e, rec, cur, manual]) => {
+      const row = { batch_id: db.seq.batch++, medicine_id: mi, supplier_id: si, batch_code: code, manufacture_date: addDays(T, e - 730), expiry_date: addDays(T, e), quantity_received: rec, current_stock: cur, expiry_status: 'ACTIVE', is_locked: false, updated_at: null };
+      evaluateBatch(row, null, 'INSERT'); if (manual) row.is_locked = true; db.inventory_batches.push(row);
+    });
+  // recent sales history, consistent with stock already sold from each batch
+  let s = 20261124; const rnd = () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const budget = {}; db.inventory_batches.forEach((b) => { budget[b.batch_id] = b.quantity_received - b.current_stock; });
+  const names = ['Sunita Arora', 'Karan Malhotra', 'Meera Joshi', 'Anil Kapoor', 'Farah Siddiqui', 'Deepak Rawat', 'Priya Nair', 'Rohit Bansal', 'Kavya Iyer', 'Sameer Khan', 'Lata Sharma', 'Arjun Mehra'];
+  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+  for (let dd = -20; dd <= 0; dd++) {
+    const date = addDays(T, dd);
+    let times = [];
+    if (dd < 0) { const n = 3 + Math.floor(rnd() * 3); for (let k = 0; k < n; k++) times.push(540 + Math.floor(rnd() * 720)); }
+    else { for (let t = 545; t < Math.min(nowMin, 1260) && times.length < 8; t += 22 + Math.floor(rnd() * 20)) times.push(t); }
+    times.sort((a, b) => a - b).forEach((t) => {
+      const ids = db.medicines.map((m) => m.medicine_id).sort(() => rnd() - 0.5).slice(0, 1 + Math.floor(rnd() * 3));
+      const items = [];
+      ids.forEach((id) => {
+        const m = med(id);
+        const el = db.inventory_batches.filter((b) => b.medicine_id === id && budget[b.batch_id] > 0 && diffDays(b.expiry_date, date) > 30 && !(b.is_locked && b.expiry_status === 'ACTIVE')).sort(fefo);
+        let q = Math.min(sum(el, (b) => budget[b.batch_id]), 1 + Math.floor(rnd() * (m.unit_price > 15 ? 3 : 10)));
+        for (const b of el) { if (q <= 0) break; const take = Math.min(q, budget[b.batch_id]); q -= take; budget[b.batch_id] -= take; items.push({ b, m, take }); }
+      });
+      if (!items.length) return;
+      const sale = { sale_id: db.seq.sale++, customer_name: rnd() < 0.42 ? 'Walk-in customer' : names[Math.floor(rnd() * names.length)], sale_date: `${date}T${pad(Math.floor(t / 60))}:${pad(t % 60)}`, total_amount: 0 };
+      items.forEach(({ b, m, take }) => { const st = r2(take * m.unit_price); sale.total_amount = r2(sale.total_amount + st); db.sale_items.push({ item_id: db.seq.item++, sale_id: sale.sale_id, batch_id: b.batch_id, quantity_sold: take, unit_price: m.unit_price, subtotal: st }); });
+      db.sales_transactions.push(sale);
+    });
+  }
+  [['Ritu Mehta', 'Pharmacist', 'PHARMACY', -900, true], ['Neha Bansal', 'Internal auditor', 'ADMIN', -400, true], ['Vikram Sethi', 'Store admin', 'ADMIN', -1500, true], ['Asha Verma', 'HR executive', 'HR', -700, true], ['Mohit Yadav', 'Inventory clerk', 'INVENTORY', -200, false]]
+    .forEach(([n, t, d, h, a]) => db.staff_records.push({ staff_id: db.seq.staff++, full_name: n, role_title: t, department: d, hire_date: addDays(T, h), is_active: a }));
+  S.meta.offset = 0;
+  refreshAll(true); // tonight's 00:05 job: locks batches that crossed the line since yesterday
+}
+
+/* ---------- queries ---------- */
+const dispStatus = (b) => b.current_stock === 0 ? 'empty' : b.expiry_status === 'EXPIRED' ? 'expired' : b.expiry_status === 'EXPIRING_SOON' ? 'soon' : b.is_locked ? 'manual' : 'active';
+const liveStatus = (b) => { const d = liveDays(b); return d < 0 ? 'EXPIRED' : d <= 30 ? 'EXPIRING_SOON' : 'ACTIVE'; };
+const isStale = (b) => b.current_stock > 0 && b.expiry_status !== liveStatus(b);
+const rows = () => S.db.inventory_batches.map((b) => { const m = med(b.medicine_id); return Object.assign({}, b, { m, s: sup(b.supplier_id), d: liveDays(b), disp: dispStatus(b), value: r2(b.current_stock * m.unit_price) }); });
+function medSummary() {
+  return S.db.medicines.map((m) => {
+    const bs = S.db.inventory_batches.filter((b) => b.medicine_id === m.medicine_id && b.current_stock > 0);
+    const sell = bs.filter(isSellable), exp = bs.filter((b) => liveDays(b) < 0), lk = bs.filter((b) => !isSellable(b) && liveDays(b) >= 0);
+    return Object.assign({}, m, { sellable: sum(sell, (b) => b.current_stock), locked: sum(lk, (b) => b.current_stock), expired: sum(exp, (b) => b.current_stock), earliest: sell.length ? sell.sort(fefo)[0].expiry_date : null });
+  });
+}
+function plan(id, qty) {
+  const all = S.db.inventory_batches.filter((b) => b.medicine_id === id && b.current_stock > 0);
+  const sell = all.filter(isSellable).sort(fefo), avail = sum(sell, (b) => b.current_stock);
+  let rem = qty; const alloc = [];
+  for (const b of sell) { if (rem <= 0) break; const take = Math.min(rem, b.current_stock); rem -= take; alloc.push({ b, take, after: b.current_stock - take }); }
+  const skipped = all.filter((b) => !isSellable(b)).sort(fefo);
+  return { avail, alloc, skipped, short: qty > avail, shortBy: Math.max(0, qty - avail), lockedUnits: sum(skipped, (b) => b.current_stock) };
+}
+const daysText = (d) => d < 0 ? `Expired ${plural(-d, 'day')} ago` : d === 0 ? 'Expires today' : `${plural(d, 'day')} left`;
+const skipReason = (b) => { const d = liveDays(b); return d < 0 ? `Expired ${plural(-d, 'day')} ago` : d <= 30 ? `${plural(d, 'day')} left · inside the 30-day lock` : 'Locked by admin'; };
+const attn = () => S.db.inventory_batches.filter((b) => b.current_stock > 0 && b.expiry_status !== 'ACTIVE').length;
+const PILLS = { active: ['Sellable', 'p-ok', 0], soon: ['Expiring · locked', 'p-soon', 1], expired: ['Expired · locked', 'p-exp', 1], manual: ['Locked · manual', 'p-man', 1], empty: ['Empty', 'p-empty', 0] };
+const pill = (k) => { const p = PILLS[k]; return `<span class="pill ${p[1]}">${p[2] ? sv(IC.lock, 12, 2.4) : ''}${p[0]}</span>`; };
+const saleItems = (id) => S.db.sale_items.filter((i) => i.sale_id === id).map((i) => Object.assign({}, i, { b: batch(i.batch_id) }));
+
+/* ---------- views ---------- */
+const head = (title, sub, acts = '') => `<header class="phead"><div><p class="sub">${sub}</p><h1>${title}</h1></div><div class="acts">${acts}</div></header>`;
+const restricted = (title, msg) => head(title, 'Restricted') + `<section class="card restr"><div class="dh"><div class="dic" style="background:var(--ln2)">${sv(IC.lock, 20)}</div><div><h2>Your role can't open this</h2><p class="mu" style="margin:6px 0 0">${msg}</p></div></div><p class="sm mu" style="margin:0">Switch roles at the bottom of the menu to see how each account works.</p></section>`;
+
+function vRail() {
+  const NAV = [['Counter', [['overview', 'Overview', 'grid'], ['sale', 'New sale', 'scan', 'sell'], ['sales', 'Sales & traceability', 'receipt']]],
+    ['Stock', [['batches', 'Batches', 'layers'], ['receive', 'Receive stock', 'truck', 'receive'], ['medicines', 'Medicines', 'pill'], ['suppliers', 'Suppliers', 'building']]],
+    ['Audit', [['expiry', 'Expiry risk', 'alarm'], ['staff', 'Staff & roles', 'users', 'staff']]]];
+  const n = attn(), stale = S.db.inventory_batches.some(isStale), r = ROLES[S.role];
+  return `<div class="brand"><div class="logo">${sv(IC.shield, 20, 2)}</div><div><b>MediGuard</b><span>City Care Pharmacy</span></div></div>
+  <nav aria-label="Main">${NAV.map(([g, items]) => `<div class="navg"><h3>${g}</h3>${items.filter((it) => !it[3] || can(it[3])).map(([k, l, ic]) => `<a class="nl" href="#${k}"${S.ui.route === k ? ' aria-current="page"' : ''}>${sv(IC[ic])}<span>${l}</span>${k === 'batches' && n ? `<span class="cnt" aria-label="${n} need attention">${n}</span>` : ''}</a>`).join('')}</div>`).join('')}</nav>
+  <div class="foot"><div class="job"><span class="dot${stale ? ' st' : ''}"></span><div><b>${stale ? 'Expiry status out of date' : 'Expiry status refreshed'}</b>${esc(fmtStamp(S.meta.lastRefresh))} · ${API.on ? 'run daily by the server' : S.meta.nightly ? 'runs nightly' : 'nightly job off'}</div></div>
+  <label class="who"><span>Signed in as <b style="color:#fff">${r.user}</b></span><select id="role" aria-label="Switch role">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}"${k === S.role ? ' selected' : ''}>${v.label}</option>`).join('')}</select><span class="mono sm">${r.pg}</span></label></div>`;
+}
+function vDemo() {
+  if (API.on) return `<span class="tag" style="background:var(--okb);color:var(--okf)">Live</span><span>Connected to PostgreSQL · today is <b>${fmtLong(today())}</b> (database date)</span>
+  <button class="btn sm" data-act="reload">${sv(IC.refresh, 16)}Reload data</button><span class="sm" style="margin-left:auto">Signed in to the database as <span class="mono">${ROLES[S.role].pg}</span></span>`;
+  return `<span class="tag">Demo</span><span>Today is <b>${fmtLong(today())}</b>${S.meta.offset ? ` <span class="sm">(${S.meta.offset > 0 ? '+' : ''}${plural(S.meta.offset, 'day')} from the real date)</span>` : ''}</span>
+  <button class="btn sm" data-act="next-day">${sv(IC.next, 16)}Next day</button><button class="btn sm" data-act="demo">Demo settings</button>
+  ${S.meta.concurrency ? '<span class="pill p-soon">Another counter will sell first on your next sale</span>' : ''}<span class="sm" style="margin-left:auto">Sample data, stored in this browser only</span>`;
+}
+
+function vOverview() {
+  const t = today(), R = rows(), M = medSummary();
+  const ws = R.filter((b) => b.current_stock > 0), soon = ws.filter((b) => b.expiry_status === 'EXPIRING_SOON'), ex = ws.filter((b) => b.expiry_status === 'EXPIRED');
+  const tdy = S.db.sales_transactions.filter((s) => s.sale_date.slice(0, 10) === t).sort((a, b) => a.sale_date.localeCompare(b.sale_date));
+  const stale = ws.filter(isStale), ch = S.meta.lastChanges || [];
+  const nl = ch.filter((c) => c.to === 'EXPIRING_SOON').length, ne = ch.filter((c) => c.to === 'EXPIRED').length;
+  let out = head('Today at the counter', `${fmtLong(t)} · Counter 1`, can('sell') ? `<a class="btn pri" href="#sale">${sv(IC.plus, 18, 2)}New sale</a>` : '');
+  if (stale.length) out += `<section class="banner in"><div class="bt">${sv(IC.info, 22, 2)}<div><strong>${plural(stale.length, 'batch has', 'batches have')} aged past their saved status</strong><p>The last expiry refresh ran ${esc(fmtStamp(S.meta.lastRefresh))}. Billing is still safe because checkout checks expiry dates directly, but lists and counts can be out of date until the refresh runs.</p></div></div>${can('refresh') ? `<button class="btn" data-act="refresh">${sv(IC.refresh, 16)}Run expiry refresh</button>` : ''}</section>`;
+  if (nl || ne) out += `<section class="banner"><div class="bt">${sv(IC.lock, 22, 2)}<div><strong>${[nl ? `${plural(nl, 'batch')} crossed into the 30-day window and ${nl === 1 ? 'was' : 'were'} locked` : '', ne ? `${plural(ne, 'batch')} expired` : ''].filter(Boolean).join('; ')}</strong><p>At the expiry refresh ${esc(fmtStamp(S.meta.lastRefresh))}. Locked batches can't be billed. ${ex.length ? `${plural(ex.length, 'expired batch still has', 'expired batches still have')} units on the shelf.` : ''}</p></div></div><a class="btn" href="#batches" data-act="bf" data-f="soon">Review locked batches</a></section>`;
+  const vals = (a) => sum(a, (b) => b.value), units = (a) => sum(a, (b) => b.current_stock);
+  out += `<section class="kpis" aria-label="Key numbers">
+   <div class="card kpi"><div class="l"><span class="sw" style="background:var(--bok)"></span>Sellable medicines</div><div class="v">${M.filter((m) => m.sellable > 0).length} <small>of ${M.length}</small></div><div class="s">${plural(M.filter((m) => !m.sellable).length, 'has', 'have')} no sellable batch right now</div></div>
+   <div class="card kpi"><div class="l"><span class="sw" style="background:var(--bsn)"></span>Locked · expiring within 30 days</div><div class="v">${soon.length} <small>${soon.length === 1 ? 'batch' : 'batches'}</small></div><div class="s">${plural(units(soon), 'unit')} · ${inr0(vals(soon))} at retail price</div></div>
+   <div class="card kpi"><div class="l"><span class="sw" style="background:var(--bex)"></span>Expired, still in stock</div><div class="v">${ex.length} <small>${ex.length === 1 ? 'batch' : 'batches'}</small></div><div class="s">${plural(units(ex), 'unit')}${ex.length ? ' · pull from shelf' : ''}</div></div>
+   <div class="card kpi"><div class="l"><span class="sw" style="background:var(--inf)"></span>Sales today</div><div class="v">${inr0(sum(tdy, (s) => s.total_amount))}</div><div class="s">${plural(tdy.length, 'bill')}${tdy.length ? ' · last at ' + fmtT(tdy[tdy.length - 1].sale_date) : ''}</div></div></section>`;
+  const BK = [['Expired', (d) => d < 0, 'var(--bex)'], ['0–7 days', (d) => d >= 0 && d <= 7, 'var(--bsn)'], ['8–15 days', (d) => d >= 8 && d <= 15, 'var(--bsn)'], ['16–30 days', (d) => d >= 16 && d <= 30, 'var(--bsn)'], ['31–60 days', (d) => d >= 31 && d <= 60, 'var(--bok)'], ['61–90 days', (d) => d >= 61 && d <= 90, 'var(--bok)'], ['91–180 days', (d) => d >= 91 && d <= 180, 'var(--bok)'], ['Over 180 days', (d) => d > 180, 'var(--bok)']]
+    .map(([l, f, c]) => { const bs = ws.filter((b) => f(b.d)); return { l, c, n: bs.length, u: units(bs) }; });
+  const mx = Math.max(1, ...BK.map((b) => b.u));
+  const bar = (b) => `<div class="br"><span class="b">${b.l}</span><div class="track" aria-hidden="true"><div class="fill" style="width:${(b.u / mx) * 100}%;background:${b.c}"></div></div><span class="bv num mu">${plural(b.n, 'batch', 'batches')} · ${num(b.u)} u</span></div>`;
+  const low = M.filter((m) => m.sellable < 40 || m.locked + m.expired > 0).sort((a, b) => a.sellable - b.sellable || (b.locked + b.expired) - (a.locked + a.expired)).slice(0, 6);
+  out += `<div class="row st"><section class="card g2" aria-labelledby="hz"><div class="ch"><h2 id="hz">Expiry horizon</h2><p>Units in stock by days left. Everything above the dashed line is blocked from billing.</p></div>
+   <div class="bars">${BK.slice(0, 4).map(bar).join('')}<div class="lockrow">30-day sale lock</div>${BK.slice(4).map(bar).join('')}</div></section>
+   <section class="card g1" aria-labelledby="lw"><div class="ch"><h2 id="lw">Low on sellable stock</h2><p>Shelf stock can be higher: locked and expired units can't be billed.</p></div><div class="list">${low.map((m) => { const tot = m.sellable + m.locked + m.expired || 1; return `<div style="padding:9px 0;border-top:1px solid var(--ln2)"><div style="display:flex;justify-content:space-between;gap:10px"><b style="font-size:14px">${esc(m.medicine_name)}</b><span class="${m.sellable ? 'b' : 't-err'} num">${m.sellable ? num(m.sellable) + ' sellable' : 'None sellable'}</span></div><div class="stk" aria-hidden="true"><div style="width:${m.sellable / tot * 100}%;background:var(--bok)"></div><div style="width:${m.locked / tot * 100}%;background:var(--bsn)"></div><div style="width:${m.expired / tot * 100}%;background:var(--bex)"></div></div><div class="sm mu">${[m.locked ? num(m.locked) + ' locked' : '', m.expired ? num(m.expired) + ' expired' : ''].filter(Boolean).join(' · ') || 'Nothing locked'}</div></div>`; }).join('') || '<div class="empty">Every medicine has healthy sellable stock.</div>'}</div></section></div>`;
+  const act = ws.filter((b) => b.d < 0 || b.expiry_status !== 'ACTIVE' || (isSellable(b) && b.d <= 37)).sort(fefo).slice(0, 8);
+  const next = (b) => b.d < 0 ? 'Pull from shelf; keep aside for return' : b.disp === 'manual' ? 'Held by admin' : b.d <= 30 ? 'Ask supplier for return or credit note' : `Locks in ${plural(b.d - 30, 'day')}; FEFO bills it first`;
+  const bills = S.db.sales_transactions.slice().sort((a, b) => b.sale_date.localeCompare(a.sale_date) || b.sale_id - a.sale_id).slice(0, 6);
+  out += `<div class="row"><section class="card flush g2" aria-labelledby="na"><div class="ch"><h2 id="na">Needs action today</h2><a href="#batches" class="sm b">All batches</a></div>
+   ${act.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Medicine · batch</th><th>Expires</th><th class="num">Units</th><th>Status</th><th>Next step</th></tr></thead><tbody>${act.map((b) => `<tr><td><b>${esc(b.m.medicine_name)}</b><div class="mono sm mu">${esc(b.batch_code)}</div></td><td class="nw">${fmtD(b.expiry_date)}<div class="sm ${b.d < 0 ? 't-err' : b.d <= 30 ? 't-sn' : 'mu'}">${daysText(b.d)}</div></td><td class="num">${num(b.current_stock)}</td><td>${pill(b.disp)}</td><td>${next(b)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Nothing needs attention today.</div>'}</section>
+   <section class="card g1" aria-labelledby="rb"><div class="ch"><h2 id="rb">Recent bills</h2><a href="#sales" class="sm b">Sales history</a></div><div class="list">${bills.map((s) => `<div class="li"><div><b style="font-size:14px">${esc(s.customer_name)}</b><div class="sm mu"><span class="mono">#${s.sale_id}</span> · ${s.sale_date.slice(0, 10) === t ? fmtT(s.sale_date) : fmtD(s.sale_date)} · ${plural(new Set(saleItems(s.sale_id).map((i) => i.b.medicine_id)).size, 'medicine')}</div></div><b class="num">${inr(s.total_amount)}</b></div>`).join('')}</div></section></div>`;
+  return out;
+}
+
+function vSale() {
+  if (!can('sell')) return restricted('New sale', 'Auditors can read stock and sales but can’t bill. Billing needs EXECUTE on <span class="mono">sp_process_fifo_sale</span>.');
+  const c = S.ui.cart, q = c.query.trim().toLowerCase();
+  const res = q ? S.db.medicines.filter((m) => (m.medicine_name + ' ' + m.manufacturer).toLowerCase().includes(q)).slice(0, 6) : [];
+  const P = c.lines.map((l) => ({ l, m: med(l.medicine_id), p: plan(l.medicine_id, l.qty) }));
+  const total = sum(P, (x) => r2(x.l.qty * x.m.unit_price)), bad = P.filter((x) => x.p.short || x.l.qty < 1).length, custOk = c.customer.trim().length > 0;
+  const ok = P.length && !bad && custOk;
+  const why = !P.length ? 'Add a medicine to continue' : bad ? `Fix ${plural(bad, 'item')} to continue` : 'Enter a customer name';
+  return head('New sale', 'Draft bill · the sale ID is assigned when the sale is saved', P.length ? '<button class="btn" data-act="clear-cart">Clear bill</button>' : '') +
+  `<div class="row"><section class="g3" style="display:flex;flex-direction:column;gap:16px" aria-label="Bill">
+   <div class="card"><div class="fgrid">
+    <label class="f" for="cust"><span>Customer name <span class="req" aria-hidden="true">*</span></span><input id="cust" data-bind="cart.customer" value="${esc(c.customer)}" maxlength="150" autocomplete="off"><span class="h">Required on every bill. Keep “Walk-in customer” if no name is given.</span></label>
+    <div class="f"><label for="q">Add medicine</label><div class="srch">${sv(IC.search)}<input id="q" data-bind="cart.query" value="${esc(c.query)}" placeholder="Type a medicine name" autocomplete="off"></div></div></div>
+    ${q ? `<div class="res">${res.map((m) => { const av = availableFifo(m.medicine_id), inBill = c.lines.some((l) => l.medicine_id === m.medicine_id), lk = S.db.inventory_batches.filter((b) => b.medicine_id === m.medicine_id && b.current_stock > 0 && !isSellable(b)).length; return `<div class="ri${av ? '' : ' off'}"><div><b style="font-size:14px">${esc(m.medicine_name)}</b><div class="sm mu">${esc(m.manufacturer)} · ${inr(m.unit_price)} · <span class="${av ? 't-ok' : 't-err'}">${av ? num(av) + ' sellable' : `0 sellable${lk ? ' · ' + plural(lk, 'batch', 'batches') + ' locked' : ''}`}</span></div></div>${inBill ? '<span class="sm t-ok">On the bill</span>' : av ? `<button class="btn sm" data-act="add" data-id="${m.medicine_id}">${sv(IC.plus, 16, 2)}Add</button>` : '<span class="sm mu">Can’t be billed</span>'}</div>`; }).join('') || `<div class="ri mu sm">No medicine matches “${esc(c.query)}”.</div>`}</div>` : ''}</div>
+   <div class="ch" style="padding:0 2px"><h2 style="font-size:16px;margin:0">On this bill</h2><span class="sm mu">${plural(P.length, 'medicine')}</span></div>
+   ${P.map(({ l, m, p }) => `<div class="line${p.short || l.qty < 1 ? ' bad' : ''}"><div class="lt"><div class="ln"><b>${esc(m.medicine_name)}</b><span class="mu">${esc(m.manufacturer)} · ${inr(m.unit_price)} per unit · <span class="${p.short || !p.avail ? 't-err' : 't-ok'}">${num(p.avail)} sellable</span></span></div>
+    <div class="qty"><button class="ib" data-act="dec" data-id="${m.medicine_id}" aria-label="Decrease ${esc(m.medicine_name)}">${sv(IC.minus, 16, 2.2)}</button><input id="qty-${m.medicine_id}" data-qty="${m.medicine_id}" inputmode="numeric" value="${l.qty}" aria-label="Quantity of ${esc(m.medicine_name)}"><button class="ib" data-act="inc" data-id="${m.medicine_id}" aria-label="Increase ${esc(m.medicine_name)}">${sv(IC.plus, 16, 2.2)}</button></div>
+    <div class="sub num">${inr(l.qty * m.unit_price)}</div><button class="ib gh" data-act="rm" data-id="${m.medicine_id}" aria-label="Remove ${esc(m.medicine_name)}">${sv(IC.trash)}</button></div>
+    ${p.short ? `<div class="alert" role="alert"><span>${sv(IC.alert)}Only ${num(p.avail)} can be billed. ${p.lockedUnits ? plural(p.lockedUnits, 'more unit is', 'more units are') + ' on the shelf but locked or expired.' : 'No other units are on the shelf.'}</span>${p.avail ? `<button class="btn sm" data-act="fix" data-id="${m.medicine_id}" data-n="${p.avail}">Set to ${p.avail}</button>` : `<button class="btn sm" data-act="rm" data-id="${m.medicine_id}">Remove</button>`}</div>` : l.qty < 1 ? '<div class="alert" role="alert"><span>Quantity must be at least 1.</span></div>' : ''}</div>`).join('') || '<div class="card empty">No medicines on this bill yet. Search above to add one.</div>'}
+  </section>
+  <aside class="g1" style="display:flex;flex-direction:column;gap:16px" aria-label="Batches and total">
+   <section class="card" aria-labelledby="fe"><div class="ch"><h2 id="fe">Batches this bill will use</h2><p>Earliest expiry is billed first. Locked and expired batches are skipped automatically.</p></div>
+   ${P.map(({ l, m, p }) => `<div class="ag"><div class="agh"><b style="font-size:14px">${esc(m.medicine_name)}</b><span class="sm mu num">${num(l.qty)} requested</span></div><ol class="al">
+    ${p.alloc.map((a, i) => `<li class="use"><span class="step">${i + 1}</span><div><div><span class="mono b">${esc(a.b.batch_code)}</span> · exp ${fmtD(a.b.expiry_date)}</div><div class="sm mu">${daysText(liveDays(a.b))} · ${a.after ? num(a.after) + ' left after sale' : 'batch emptied'}</div></div><b class="take">−${num(a.take)}</b></li>`).join('')}
+    ${p.short ? `<li class="short">${sv(IC.alert, 16, 2)}Short by ${num(p.shortBy)}: no sellable batch left</li>` : ''}
+    ${p.skipped.map((b) => `<li class="skip"><span class="step ${liveDays(b) < 0 ? 'sx' : 'ss'}">${sv(IC.lock, 12, 2.4)}</span><div><div><s class="mono">${esc(b.batch_code)}</s> · exp ${fmtD(b.expiry_date)}</div><div class="sm">${skipReason(b)} · ${plural(b.current_stock, 'unit')}</div></div><span class="sm b">Skipped</span></li>`).join('')}</ol></div>`).join('') || '<p class="sm mu" style="margin:0">Add a medicine to see which batches it will come from.</p>'}</section>
+   <section class="card" aria-label="Total"><div class="tot"><div><span class="mu">Medicines</span><span class="num">${P.length}</span></div><div><span class="mu">Batch line items to save</span><span class="num">${sum(P, (x) => x.p.alloc.length)}</span></div><div class="gt"><span class="b">Total</span><b>${inr(total)}</b></div></div>
+   <button class="btn pri big" data-act="save-sale"${ok ? '' : ' disabled'}>${ok ? sv(IC.check, 18, 2.2) + 'Save sale · ' + inr(total) : why}</button>
+   <div class="note">${sv(IC.shield, 16, 2)}<span>All or nothing: if any batch runs short at the moment of saving, the whole sale is cancelled. Nothing is charged and no stock changes.</span></div></section></aside></div>`;
+}
+
+function vSales() {
+  const mode = S.ui.salesMode;
+  let out = head('Sales & traceability', 'Every bill keeps the exact batches it was sold from', '') +
+    `<div class="seg" role="tablist" aria-label="View"><button role="tab" aria-selected="${mode === 'bills'}" data-act="smode" data-m="bills">Bills</button><button role="tab" aria-selected="${mode === 'trace'}" data-act="smode" data-m="trace">Trace a batch</button></div>`;
+  if (mode === 'bills') {
+    const t = today(), qq = S.ui.salesQ.trim().toLowerCase(), rng = S.ui.salesRange;
+    const from = rng === 'all' ? '0000' : rng === 'today' ? t : addDays(t, -Number(rng));
+    const L = S.db.sales_transactions.filter((s) => s.sale_date.slice(0, 10) >= from && (!qq || s.customer_name.toLowerCase().includes(qq) || String(s.sale_id).includes(qq))).sort((a, b) => b.sale_date.localeCompare(a.sale_date) || b.sale_id - a.sale_id);
+    out += `<section class="card flush"><div class="ch" style="align-items:flex-end"><div class="fgrid" style="flex:1 1 560px"><div class="f"><label for="sq">Find a bill</label><div class="srch">${sv(IC.search)}<input id="sq" data-bind="salesQ" value="${esc(S.ui.salesQ)}" placeholder="Customer name or sale number" autocomplete="off"></div></div>
+     <label class="f" for="sr">Period<select id="sr" data-bind="salesRange">${[['today', 'Today'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['all', 'All time']].map(([v, l]) => `<option value="${v}"${rng === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+     <div class="sm mu">${plural(L.length, 'bill')} · ${inr(sum(L, (s) => s.total_amount))}</div></div>
+     <div>${L.slice(0, 80).map((s) => { const it = saleItems(s.sale_id), meds = new Set(it.map((i) => i.b.medicine_id)).size; return `<details class="sale" data-sale="${s.sale_id}"${S.ui.open.has(s.sale_id) ? ' open' : ''}><summary><span class="mono b">#${s.sale_id}</span><span class="mu sm hm">${fmtD(s.sale_date)} · ${fmtT(s.sale_date)}</span><span class="b">${esc(s.customer_name)}</span><span class="mu sm hm">${plural(meds, 'medicine')} · ${plural(it.length, 'batch', 'batches')}</span><span class="num b">${inr(s.total_amount)}</span></summary>
+      <div class="scroll"><table><thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Subtotal</th></tr></thead><tbody>${it.map((i) => `<tr><td>${esc(med(i.b.medicine_id).medicine_name)}</td><td><button class="link mono" data-act="trace" data-code="${esc(i.b.batch_code)}">${esc(i.b.batch_code)}</button></td><td class="nw">${fmtD(i.b.expiry_date)}</td><td class="num">${num(i.quantity_sold)}</td><td class="num">${inr(i.unit_price)}</td><td class="num">${inr(i.subtotal)}</td></tr>`).join('')}</tbody></table></div></details>`; }).join('') || '<div class="empty">No bills match.</div>'}
+     ${L.length > 80 ? '<p class="sm mu" style="padding:12px 20px;margin:0">Showing the latest 80. Narrow the period or search to see others.</p>' : ''}</div></section>`;
+  } else {
+    const code = S.ui.trace.trim().toUpperCase(), b = S.db.inventory_batches.find((x) => x.batch_code === code);
+    out += `<section class="card"><div class="fgrid"><div class="f"><label for="tr">Batch code</label><div class="srch">${sv(IC.search)}<input id="tr" data-bind="trace" list="codes" value="${esc(S.ui.trace)}" placeholder="e.g. AMX-4519C" autocomplete="off"></div><span class="h">Use this for a recall: it lists every bill that took units from the batch.</span></div></div>
+     <datalist id="codes">${S.db.inventory_batches.slice().sort(fefo).map((x) => `<option value="${esc(x.batch_code)}">${esc(med(x.medicine_id).medicine_name)}</option>`).join('')}</datalist></section>`;
+    if (code && !b) out += `<div class="card empty">No batch with code “${esc(code)}”.</div>`;
+    if (b) {
+      const m = med(b.medicine_id), its = S.db.sale_items.filter((i) => i.batch_id === b.batch_id).map((i) => Object.assign({}, i, { s: S.db.sales_transactions.find((x) => x.sale_id === i.sale_id) })).sort((a, z) => z.s.sale_date.localeCompare(a.s.sale_date));
+      const walk = its.filter((i) => i.s.customer_name.toLowerCase().startsWith('walk-in')).length;
+      out += `<div class="row"><section class="card g1"><div class="ch"><div><div class="mono b" style="font-size:20px">${esc(b.batch_code)}</div><div class="mu">${esc(m.medicine_name)} · ${esc(m.manufacturer)}</div></div>${pill(dispStatus(b))}</div>
+       <dl class="dl"><dt>Supplier</dt><dd>${esc(sup(b.supplier_id).supplier_name)}</dd><dt>Expiry</dt><dd>${fmtD(b.expiry_date)}</dd><dt>Received</dt><dd class="num">${num(b.quantity_received)}</dd><dt>In stock</dt><dd class="num">${num(b.current_stock)}</dd><dt>Sold (on record)</dt><dd class="num">${num(sum(its, (i) => i.quantity_sold))}</dd></dl></section>
+       <section class="card flush g2"><div class="ch"><h2>Bills that used this batch</h2><p>${its.length ? `${plural(sum(its, (i) => i.quantity_sold), 'unit')} across ${plural(its.length, 'bill')}. ${walk ? `${plural(walk, 'bill was', 'bills were')} for walk-in customers with no name, so ${walk === 1 ? 'that buyer' : 'those buyers'} can’t be traced.` : 'Every bill has a customer name.'} No phone numbers are stored.` : 'No bills have used this batch yet.'}</p></div>
+       ${its.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Sale</th><th>Date</th><th>Customer</th><th class="num">Units from batch</th><th class="num">Bill total</th></tr></thead><tbody>${its.map((i) => `<tr><td class="mono b">#${i.s.sale_id}</td><td class="nw">${fmtD(i.s.sale_date)} · ${fmtT(i.s.sale_date)}</td><td>${esc(i.s.customer_name)}</td><td class="num">${num(i.quantity_sold)}</td><td class="num">${inr(i.s.total_amount)}</td></tr>`).join('')}</tbody></table></div>` : ''}</section></div>`;
+    }
+  }
+  return out;
+}
+
+function vBatches() {
+  const R = rows(), f = S.ui.bf, qq = S.ui.bq.trim().toLowerCase();
+  const CH = [['all', 'With stock'], ['active', 'Sellable'], ['soon', 'Expiring · locked'], ['expired', 'Expired'], ['manual', 'Locked · manual'], ['empty', 'Empty']];
+  const cnt = (k) => k === 'all' ? R.filter((b) => b.current_stock > 0).length : R.filter((b) => b.disp === k).length;
+  const L = R.filter((b) => (f === 'all' ? b.current_stock > 0 : b.disp === f) && (!qq || (b.batch_code + ' ' + b.m.medicine_name + ' ' + b.s.supplier_name).toLowerCase().includes(qq))).sort(fefo);
+  if (S.ui.sel === undefined) { const first = R.filter((b) => b.disp === 'soon').sort(fefo)[0]; S.ui.sel = first ? first.batch_id : null; }
+  const sel = S.ui.sel ? R.find((b) => b.batch_id === S.ui.sel) : null;
+  let out = head('Batches', `${plural(S.db.inventory_batches.length, 'batch', 'batches')} · status refreshed ${esc(fmtStamp(S.meta.lastRefresh))}`,
+    (can('refresh') ? `<button class="btn" data-act="refresh">${sv(IC.refresh, 16)}Refresh expiry status</button>` : '') + (can('receive') ? `<a class="btn pri" href="#receive">${sv(IC.plus, 18, 2)}Receive stock</a>` : ''));
+  out += `<div class="row" style="align-items:center;justify-content:space-between"><div class="chips" role="group" aria-label="Filter by status">${CH.map(([k, l]) => `<button class="chip" aria-pressed="${f === k}" data-act="bf" data-f="${k}">${l} <span class="n">${cnt(k)}</span></button>`).join('')}</div>
+   <div class="srch" style="flex:0 1 320px">${sv(IC.search)}<input id="bq" data-bind="bq" value="${esc(S.ui.bq)}" placeholder="Batch code, medicine or supplier" aria-label="Search batches" autocomplete="off"></div></div>
+   <div class="row"><section class="card flush g2" aria-label="Batch list"><div class="scroll"><table><thead><tr><th>Batch</th><th>Medicine</th><th>Expires</th><th class="num">Days left</th><th class="num">Stock</th><th>Status</th></tr></thead><tbody>
+   ${L.map((b) => `<tr${sel && sel.batch_id === b.batch_id ? ' class="sel"' : ''}><td><button class="link mono b" data-act="sel" data-id="${b.batch_id}">${esc(b.batch_code)}</button></td><td>${esc(b.m.medicine_name)}<div class="sm mu">${esc(b.s.supplier_name)}</div></td><td class="nw">${fmtD(b.expiry_date)}</td><td class="num ${b.d < 0 ? 't-err' : b.d <= 30 ? 't-sn' : ''}">${b.d}${isSellable(b) && b.d <= 37 ? `<div class="sm t-sn">locks in ${b.d - 30}</div>` : ''}</td><td class="num">${num(b.current_stock)} <span class="mu sm">/ ${num(b.quantity_received)}</span></td><td>${pill(b.disp)}${isStale(b) ? '<div class="sm t-sn" style="margin-top:4px">Status out of date</div>' : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">No batches match.</td></tr>'}</tbody></table></div></section>
+   ${sel ? batchPanel(sel) : ''}</div>`;
+  return out;
+}
+function batchPanel(b) {
+  const m = b.m, sold = S.db.sale_items.filter((i) => i.batch_id === b.batch_id), msg = S.ui.panelMsg;
+  const expl = { soon: ['sn', `Locked automatically: it expires in ${plural(b.d, 'day')}. Batches inside the 30-day window can’t be billed or unlocked.`], expired: ['ex', 'Expired and locked for good. Pull it from the shelf and keep it aside for return or disposal.'], manual: ['in', 'Locked by an admin, for example during a supplier recall. Billing skips it until an admin unlocks it.'], active: ['ok', b.d - 30 > 0 ? `Sellable. It locks automatically in ${plural(b.d - 30, 'day')}.` : 'Sellable.'], empty: ['ex', 'No units left in this batch.'] }[b.disp];
+  return `<aside class="card g1 panel" aria-labelledby="bp"><div class="ch" style="flex-wrap:nowrap;align-items:flex-start"><div><div id="bp" class="mono b" style="font-size:20px">${esc(b.batch_code)}</div><div class="mu">${esc(m.medicine_name)} · ${esc(m.manufacturer)}</div></div><button class="ib gh" data-act="sel" data-id="0" aria-label="Close batch details">${sv(IC.x)}</button></div>
+   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${pill(b.disp)}<b>${daysText(b.d)}</b><span class="mu">· ${fmtD(b.expiry_date)}</span></div>
+   <div class="box ${expl[0]}">${expl[1]}</div>
+   ${isStale(b) ? `<div class="box in">Saved status is ${b.expiry_status.replace('_', ' ').toLowerCase()}, but by date it should be ${liveStatus(b).replace('_', ' ').toLowerCase()}. The next expiry refresh will correct it; checkout already skips it.</div>` : ''}
+   <dl class="dl"><dt>Batch ID</dt><dd class="mono">${b.batch_id}</dd><dt>Supplier</dt><dd>${esc(b.s.supplier_name)}</dd><dt>Supplier licence</dt><dd class="mono sm">${esc(b.s.license_number)}</dd><dt>Manufactured</dt><dd>${fmtD(b.manufacture_date)}</dd><dt>Received</dt><dd class="num">${num(b.quantity_received)}</dd><dt>In stock</dt><dd class="num">${num(b.current_stock)}</dd><dt>Retail value</dt><dd class="num">${inr(b.value)}</dd><dt>Last updated</dt><dd>${esc(fmtStamp(b.updated_at))}</dd></dl>
+   <div class="li" style="border-top:1px solid var(--ln2)"><span class="sm">${sold.length ? `${plural(sum(sold, (i) => i.quantity_sold), 'unit')} sold in ${plural(sold.length, 'bill')}` : 'No sales on record'}</span>${sold.length ? `<button class="btn sm" data-act="trace" data-code="${esc(b.batch_code)}">Trace sales</button>` : ''}</div>
+   ${msg ? `<div class="box ${msg.ok ? 'ok' : 'er'}" role="alert">${esc(msg.text)}</div>` : ''}
+   ${can('lock') ? (b.is_locked ? `<button class="btn" data-act="unlock" data-id="${b.batch_id}">${sv(IC.unlock, 16)}Unlock batch</button>` : b.current_stock > 0 ? `<button class="btn" data-act="lock" data-id="${b.batch_id}">${sv(IC.lock, 16)}Lock batch (recall hold)</button>` : '') : '<p class="sm mu" style="margin:0">Locking and unlocking batches is for the store admin.</p>'}</aside>`;
+}
+
+function vReceive() {
+  if (!can('receive')) return restricted('Receive stock', 'Auditors can view stock but can’t add batches. Receiving needs INSERT on <span class="mono">inventory_batches</span>.');
+  const t = today();
+  if (!S.ui.rcv) S.ui.rcv = { med: '4', sup: '4', code: 'AZT-9135K', qty: '60', mfg: addDays(t, -345), exp: addDays(t, 20) };
+  const f = S.ui.rcv, E = S.ui.rcvErr, mi = Number(f.med), m = med(mi), qn = parseInt(f.qty, 10);
+  const d = f.exp ? diffDays(f.exp, t) : null, dup = f.code.trim() && S.db.inventory_batches.some((b) => b.medicine_id === mi && b.batch_code === f.code.trim().toUpperCase());
+  const st = d === null ? null : d < 0 ? 'expired' : d <= 30 ? 'soon' : 'active';
+  const warn = [];
+  if (dup) warn.push(['er', `Batch code ${esc(f.code.trim().toUpperCase())} already exists for ${esc(m.medicine_name)}.`]);
+  if (f.mfg && f.exp && f.exp <= f.mfg) warn.push(['er', 'Expiry date must be after the manufacture date.']);
+  if (f.mfg && f.mfg > t) warn.push(['sn', 'Manufacture date is in the future. Check the date printed on the strip.']);
+  const fld = (id, label, inner, hint) => `<div class="f${E[id] ? ' bad' : ''}"><label for="r-${id}">${label} <span class="req" aria-hidden="true">*</span></label>${inner}${E[id] ? `<span class="e" id="e-${id}">${esc(E[id])}</span>` : hint ? `<span class="h">${hint}</span>` : ''}</div>`;
+  const recent = S.db.inventory_batches.slice().sort((a, b) => b.batch_id - a.batch_id).slice(0, 5);
+  const av = availableFifo(mi);
+  return head('Receive stock', 'Add a delivered batch. The expiry rules run as you save.', '') +
+  `<div class="row"><section class="card g3" aria-label="New batch"><div class="fgrid">
+   ${fld('med', 'Medicine', `<select id="r-med" data-bind="rcv.med">${S.db.medicines.map((x) => `<option value="${x.medicine_id}"${x.medicine_id === mi ? ' selected' : ''}>${esc(x.medicine_name)} · ${esc(x.manufacturer)}</option>`).join('')}</select>`)}
+   ${fld('sup', 'Supplier', `<select id="r-sup" data-bind="rcv.sup">${S.db.suppliers.map((x) => `<option value="${x.supplier_id}"${String(x.supplier_id) === f.sup ? ' selected' : ''}>${esc(x.supplier_name)}</option>`).join('')}</select>`, 'Licence ' + esc((sup(Number(f.sup)) || {}).license_number || ''))}
+   ${fld('code', 'Batch code', `<input id="r-code" data-bind="rcv.code" value="${esc(f.code)}" maxlength="60" autocomplete="off" style="text-transform:uppercase">`, 'As printed on the strip. Must be new for this medicine.')}
+   ${fld('qty', 'Quantity received', `<input id="r-qty" data-bind="rcv.qty" value="${esc(f.qty)}" inputmode="numeric" autocomplete="off">`, 'Units. Stock in hand starts at this number.')}
+   ${fld('mfg', 'Manufacture date', `<input id="r-mfg" type="date" data-bind="rcv.mfg" value="${esc(f.mfg)}">`)}
+   ${fld('exp', 'Expiry date', `<input id="r-exp" type="date" data-bind="rcv.exp" value="${esc(f.exp)}">`)}</div>
+   ${warn.map(([k, w]) => `<div class="box ${k}">${w}</div>`).join('')}
+   <div class="acts"><button class="btn pri" data-act="receive">${sv(IC.check, 18, 2.2)}${st === 'active' || st === null ? 'Save batch' : 'Save as locked batch'}</button><button class="btn" data-act="rcv-reset">Clear form</button></div></section>
+   <aside class="card g1" aria-labelledby="on"><div class="ch"><h2 id="on">When you save</h2></div>
+   ${st ? `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${pill(st)}<b>${daysText(d)}</b></div>
+   <div class="box ${st === 'active' ? 'ok' : st === 'soon' ? 'sn' : 'ex'}">${st === 'active' ? `This batch will be sellable. It locks automatically on ${fmtD(addDays(f.exp, -30))}${d <= 90 ? ', which is soon: consider asking for longer-dated stock' : ''}.` : st === 'soon' ? `This batch expires within 30 days, so it will be saved as expiring and locked. It can’t be billed. If the supplier sent short-dated stock, consider refusing the delivery.` : 'This batch has already expired. It will be saved locked and can never be billed.'}</div>
+   <dl class="dl"><dt>Sellable ${esc(m.medicine_name)} now</dt><dd class="num">${num(av)}</dd><dt>After saving</dt><dd class="num b">${num(av + (st === 'active' && qn > 0 ? qn : 0))}</dd></dl>` : '<p class="mu sm" style="margin:0">Enter an expiry date to see how the batch will be saved.</p>'}</aside></div>
+   <section class="card flush"><div class="ch"><h2>Latest batches</h2></div><div class="scroll"><table class="stack"><thead><tr><th>Batch</th><th>Medicine</th><th>Supplier</th><th>Expires</th><th class="num">Received</th><th>Status</th></tr></thead><tbody>${recent.map((b) => `<tr><td class="mono b">${esc(b.batch_code)}</td><td>${esc(med(b.medicine_id).medicine_name)}</td><td>${esc(sup(b.supplier_id).supplier_name)}</td><td class="nw">${fmtD(b.expiry_date)}</td><td class="num">${num(b.quantity_received)}</td><td>${pill(dispStatus(b))}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+
+function vMedicines() {
+  const qq = S.ui.medQ.trim().toLowerCase(), M = medSummary().filter((m) => !qq || (m.medicine_name + ' ' + m.manufacturer + ' ' + m.category).toLowerCase().includes(qq));
+  const F = S.ui.medF;
+  return head('Medicines', `${plural(S.db.medicines.length, 'medicine')} · sellable stock counts only unlocked batches with more than 30 days left`, can('masters') ? `<button class="btn${S.ui.addMed ? '' : ' pri'}" data-act="tog" data-k="addMed">${S.ui.addMed ? 'Close form' : sv(IC.plus, 18, 2) + 'Add medicine'}</button>` : '') +
+  (S.ui.addMed && can('masters') ? `<section class="card" aria-label="Add medicine"><div class="fgrid"><label class="f" for="mf-n">Medicine name<input id="mf-n" data-bind="medF.name" value="${esc(F.name)}" placeholder="e.g. Ibuprofen 400mg"></label><label class="f" for="mf-m">Manufacturer<input id="mf-m" data-bind="medF.mfr" value="${esc(F.mfr)}"></label><label class="f" for="mf-c">Category<input id="mf-c" data-bind="medF.cat" value="${esc(F.cat)}" placeholder="e.g. Analgesic"></label><label class="f" for="mf-p">Unit price (₹)<input id="mf-p" data-bind="medF.price" value="${esc(F.price)}" inputmode="decimal"></label></div>${S.ui.medErr ? `<div class="box er" role="alert">${esc(S.ui.medErr)}</div>` : ''}<div class="acts"><button class="btn pri" data-act="add-med">Save medicine</button></div></section>` : '') +
+  `<div class="srch" style="max-width:420px">${sv(IC.search)}<input id="mq" data-bind="medQ" value="${esc(S.ui.medQ)}" placeholder="Search medicines" aria-label="Search medicines" autocomplete="off"></div>
+  <section class="card flush"><div class="scroll"><table class="stack"><thead><tr><th>Medicine</th><th>Category</th><th class="num">Unit price</th><th class="num">Sellable</th><th class="num">Locked</th><th class="num">Expired</th><th>Earliest sellable expiry</th></tr></thead><tbody>
+  ${M.map((m) => `<tr><td><b>${esc(m.medicine_name)}</b><div class="sm mu">${esc(m.manufacturer)}</div></td><td>${esc(m.category)}</td><td class="num">${inr(m.unit_price)}</td><td class="num ${m.sellable ? 'b' : 't-err'}">${num(m.sellable)}</td><td class="num">${m.locked ? num(m.locked) : '—'}</td><td class="num">${m.expired ? num(m.expired) : '—'}</td><td class="nw">${m.earliest ? fmtD(m.earliest) : '<span class="mu">None</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No medicines match.</td></tr>'}</tbody></table></div></section>`;
+}
+function vSuppliers() {
+  const F = S.ui.supF, R = rows();
+  return head('Suppliers', `${plural(S.db.suppliers.length, 'supplier')} · licence numbers are unique`, can('masters') ? `<button class="btn${S.ui.addSup ? '' : ' pri'}" data-act="tog" data-k="addSup">${S.ui.addSup ? 'Close form' : sv(IC.plus, 18, 2) + 'Add supplier'}</button>` : '') +
+  (S.ui.addSup && can('masters') ? `<section class="card" aria-label="Add supplier"><div class="fgrid"><label class="f" for="sf-n">Supplier name<input id="sf-n" data-bind="supF.name" value="${esc(F.name)}"></label><label class="f" for="sf-c">Contact person<input id="sf-c" data-bind="supF.contact" value="${esc(F.contact)}"></label><label class="f" for="sf-p">Phone<input id="sf-p" data-bind="supF.phone" value="${esc(F.phone)}" inputmode="tel"></label><label class="f" for="sf-l">Drug licence number<input id="sf-l" data-bind="supF.lic" value="${esc(F.lic)}" placeholder="e.g. 20B/HR/GGN/2025/0001"></label></div>${S.ui.supErr ? `<div class="box er" role="alert">${esc(S.ui.supErr)}</div>` : ''}<div class="acts"><button class="btn pri" data-act="add-sup">Save supplier</button></div></section>` : '') +
+  `<section class="card flush"><div class="scroll"><table class="stack"><thead><tr><th>Supplier</th><th>Contact</th><th>Licence</th><th class="num">Batches</th><th class="num">Units locked or expired</th><th class="num">Retail value at risk</th></tr></thead><tbody>
+  ${S.db.suppliers.map((s) => { const bs = R.filter((b) => b.supplier_id === s.supplier_id), rk = bs.filter((b) => b.current_stock > 0 && !isSellable(b)); return `<tr><td><b>${esc(s.supplier_name)}</b></td><td>${esc(s.contact_person || '—')}<div class="sm mu">${esc(s.phone || '')}</div></td><td class="mono sm">${esc(s.license_number)}</td><td class="num">${bs.length}</td><td class="num">${num(sum(rk, (b) => b.current_stock))}</td><td class="num">${inr(sum(rk, (b) => b.value))}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+}
+function riskRows() { return rows().filter((b) => b.current_stock > 0 && (b.d <= 30 || b.is_locked)).sort((a, b) => a.expiry_date.localeCompare(b.expiry_date) || b.value - a.value); }
+function vExpiry() {
+  const K = riskRows(), lk = K.filter((b) => b.d >= 0), ex = K.filter((b) => b.d < 0);
+  const bySup = {}; K.forEach((b) => { const k = b.s.supplier_name; bySup[k] = bySup[k] || { v: 0, n: 0 }; bySup[k].v += b.value; bySup[k].n++; });
+  const SP = Object.entries(bySup).sort((a, b) => b[1].v - a[1].v), mx = Math.max(1, ...SP.map((x) => x[1].v));
+  return head('Expiry risk', `Batch expiry and lock audit · as of ${fmtD(today())}`, `<button class="btn" data-act="copy-csv">${sv(IC.copy, 16)}Copy as CSV</button>`) +
+  `<section class="kpis"><div class="card kpi"><div class="l"><span class="sw" style="background:var(--bsn)"></span>Locked, not yet expired</div><div class="v">${inr0(sum(lk, (b) => b.value))}</div><div class="s">${plural(lk.length, 'batch', 'batches')} · ${plural(sum(lk, (b) => b.current_stock), 'unit')}</div></div>
+   <div class="card kpi"><div class="l"><span class="sw" style="background:var(--bex)"></span>Expired on the shelf</div><div class="v">${inr0(sum(ex, (b) => b.value))}</div><div class="s">${plural(ex.length, 'batch', 'batches')} · ${plural(sum(ex, (b) => b.current_stock), 'unit')}</div></div>
+   <div class="card kpi"><div class="l"><span class="sw" style="background:var(--inf)"></span>Suppliers involved</div><div class="v">${SP.length} <small>of ${S.db.suppliers.length}</small></div><div class="s">Largest: ${SP.length ? esc(SP[0][0]) : 'none'}</div></div></section>
+   <div class="row"><section class="card g1"><div class="ch"><h2>At-risk value by supplier</h2><p>Use this when asking for returns or credit notes.</p></div><div class="bars">${SP.map(([n, x]) => `<div class="br" style="grid-template-columns:minmax(0,1fr)"><div style="display:flex;justify-content:space-between;gap:10px"><span class="b">${esc(n)}</span><span class="num mu">${inr0(x.v)} · ${plural(x.n, 'batch', 'batches')}</span></div><div class="track" aria-hidden="true"><div class="fill" style="width:${x.v / mx * 100}%;background:var(--bsn)"></div></div></div>`).join('') || '<div class="empty">No stock at risk.</div>'}</div></section>
+   <section class="card flush g2"><div class="ch"><h2>At-risk batches</h2><p>Within 30 days of expiry, expired, or locked by an admin. Value uses today’s retail price; purchase cost isn’t recorded, so this isn’t the write-off loss.</p></div><div class="scroll"><table><thead><tr><th>Batch</th><th>Medicine · supplier</th><th>Expires</th><th class="num">Days</th><th>Status</th><th class="num">Units</th><th class="num">Value</th></tr></thead><tbody>
+   ${K.map((b) => `<tr><td class="mono b">${esc(b.batch_code)}</td><td>${esc(b.m.medicine_name)}<div class="sm mu">${esc(b.s.supplier_name)}</div></td><td class="nw">${fmtD(b.expiry_date)}</td><td class="num ${b.d < 0 ? 't-err' : 't-sn'}">${b.d}</td><td>${pill(b.disp)}</td><td class="num">${num(b.current_stock)}</td><td class="num">${inr(b.value)}</td></tr>`).join('')}</tbody>
+   <tfoot><tr><td colspan="5">Total</td><td class="num">${num(sum(K, (b) => b.current_stock))}</td><td class="num">${inr(sum(K, (b) => b.value))}</td></tr></tfoot></table></div></section></div>`;
+}
+function vStaff() {
+  if (!can('staff')) return restricted('Staff & roles', 'Staff records are readable only by <span class="mono">mediguard_hr_admin</span>. For other roles the database answers “permission denied for table staff_records”.');
+  const F = S.ui.stF, Y = '<span class="t-ok" aria-label="Yes">✓</span>', N = '<span class="mu" aria-label="No">—</span>';
+  const MX = [['View stock, sales and reports', 1, 1, 1], ['Bill a sale (sp_process_fifo_sale)', 1, 0, 1], ['Receive stock (INSERT batches)', 1, 0, 1], ['Run the expiry refresh', 1, 0, 1], ['Lock or unlock a batch', 0, 0, 1], ['Add medicines and suppliers', 0, 0, 1], ['Read and edit staff records', 0, 0, 1]];
+  return head('Staff & roles', 'Who can do what, enforced by database roles', `<button class="btn${S.ui.addStaff ? '' : ' pri'}" data-act="tog" data-k="addStaff">${S.ui.addStaff ? 'Close form' : sv(IC.plus, 18, 2) + 'Add staff member'}</button>`) +
+  (S.ui.addStaff ? `<section class="card" aria-label="Add staff"><div class="fgrid"><label class="f" for="st-n">Full name<input id="st-n" data-bind="stF.name" value="${esc(F.name)}"></label><label class="f" for="st-t">Role title<input id="st-t" data-bind="stF.title" value="${esc(F.title)}"></label><label class="f" for="st-d">Department<select id="st-d" data-bind="stF.dept">${['PHARMACY', 'INVENTORY', 'ADMIN', 'HR'].map((d) => `<option${F.dept === d ? ' selected' : ''}>${d}</option>`).join('')}</select></label><label class="f" for="st-h">Hire date<input id="st-h" type="date" data-bind="stF.hire" value="${esc(F.hire || today())}"></label></div>${S.ui.stErr ? `<div class="box er" role="alert">${esc(S.ui.stErr)}</div>` : ''}<div class="acts"><button class="btn pri" data-act="add-staff">Save staff member</button></div></section>` : '') +
+  `<div class="row"><section class="card flush g2"><div class="ch"><h2>Staff records</h2></div><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Role title</th><th>Department</th><th>Hired</th><th>Status</th></tr></thead><tbody>${S.db.staff_records.map((s) => `<tr><td class="b">${esc(s.full_name)}</td><td>${esc(s.role_title)}</td><td>${esc(s.department)}</td><td class="nw">${fmtD(s.hire_date)}</td><td>${s.is_active ? '<span class="pill p-ok">Active</span>' : '<span class="pill p-empty">Inactive</span>'}</td></tr>`).join('')}</tbody></table></div></section>
+  <section class="card flush g1"><div class="ch"><h2>Role permissions</h2></div><div class="scroll"><table class="mx"><thead><tr><th>Action</th><th>Pharm.</th><th>Auditor</th><th>Admin</th></tr></thead><tbody>${MX.map(([l, a, b, c]) => `<tr><td>${l}</td><td>${a ? Y : N}</td><td>${b ? Y : N}</td><td>${c ? Y : N}</td></tr>`).join('')}</tbody></table></div></section></div>`;
+}
+
+/* ---------- dialogs ---------- */
+let lastFocus = null;
+function openModal(html) {
+  lastFocus = document.activeElement;
+  $('#modal').innerHTML = `<div class="scrim"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-h">${html}</div></div>`;
+  const f = $('#modal .dlg button, #modal .dlg a, #modal .dlg input'); if (f) f.focus();
+}
+function closeModal() { $('#modal').innerHTML = ''; if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus(); }
+const logHTML = (log) => `<details><summary class="sm b" style="cursor:pointer">What the database did</summary><ol class="log mono">${log.map((l) => `<li>${esc(l)}</li>`).join('')}</ol></details>`;
+function receiptHTML(res) {
+  const s = res.sale, it = saleItems(s.sale_id), G = {};
+  it.forEach((i) => { (G[i.b.medicine_id] = G[i.b.medicine_id] || []).push(i); });
+  return `<div class="dh"><div class="dic" style="background:var(--okb);color:var(--okf)">${sv(IC.check, 22, 2.4)}</div><div><h2 id="dlg-h">Sale saved</h2><p class="mu" style="margin:4px 0 0">Sale <span class="mono">#${s.sale_id}</span> · ${fmtD(s.sale_date)}, ${fmtT(s.sale_date)} · ${esc(s.customer_name)}</p></div></div>
+   <table class="rc"><tbody>${Object.values(G).map((g) => { const m = med(g[0].b.medicine_id), q = sum(g, (i) => i.quantity_sold); return `<tr><td><b>${esc(m.medicine_name)}</b> <span class="mu">× ${num(q)}</span>${g.map((i) => `<div class="sm mu"><span class="mono">${esc(i.b.batch_code)}</span> × ${num(i.quantity_sold)} · exp ${fmtD(i.b.expiry_date)}</div>`).join('')}</td><td class="num b">${inr(sum(g, (i) => i.subtotal))}</td></tr>`; }).join('')}</tbody><tfoot><tr><td style="font-size:16px">Total</td><td class="num" style="font-size:22px">${inr(s.total_amount)}</td></tr></tfoot></table>
+   <p class="sm mu" style="margin:0">${plural(it.length, 'line item was', 'line items were')} saved, one per batch, so this bill can be traced in a recall.</p>${logHTML(res.log)}
+   <div class="acts"><button class="btn pri" data-act="close">${sv(IC.plus, 18, 2)}Start next sale</button><button class="btn" data-act="goto-sale" data-id="${s.sale_id}">View in sales history</button></div>`;
+}
+function rollbackHTML(e, pre) {
+  const m = e.medicine_id ? med(e.medicine_id) : null;
+  return `<div class="dh"><div class="dic" style="background:var(--erb);color:var(--erf)">${sv(IC.undo, 22, 2.2)}</div><div><h2 id="dlg-h">Sale not saved</h2><p style="margin:4px 0 0">Nothing was charged and no stock changed.</p></div></div>
+   <div class="box er">${m && e.available !== undefined ? `<b>${esc(m.medicine_name)}</b>: ${num(e.requested)} requested, but only ${num(e.available)} could be billed at the moment of saving.` : esc(e.message)}</div>
+   ${pre ? `<p style="margin:0">While you were billing, another counter saved sale <span class="mono">#${pre.sale_id}</span> with ${plural(pre.qty, 'unit')} of ${esc(pre.name)}. Your bill was checked again when you saved, and it no longer fit.</p>` : ''}
+   <ul class="checks"><li>${sv(IC.check, 16, 2.4)}No sale record was kept; the header was discarded</li><li>${sv(IC.check, 16, 2.4)}No line items were saved</li><li>${sv(IC.check, 16, 2.4)}Stock is unchanged in every batch</li>${e.skippedId ? `<li>${sv(IC.info, 16, 2)}Sale number ${e.skippedId} was used up and will be skipped: database sequences don’t roll back</li>` : ''}</ul>
+   ${e.log ? logHTML(e.log) : ''}
+   <div class="acts">${m && e.available > 0 ? `<button class="btn pri" data-act="fix-retry" data-id="${m.medicine_id}" data-n="${e.available}">Change to ${num(e.available)} and save again</button>` : ''}<button class="btn" data-act="close">Back to the bill</button></div>`;
+}
+function demoHTML() {
+  return `<div class="dh"><div class="dic" style="background:var(--inb);color:var(--inf)">${sv(IC.info, 22, 2)}</div><div><h2 id="dlg-h">Demo settings</h2><p class="mu" style="margin:4px 0 0">Tables, constraints, the expiry trigger and the FEFO sale procedure run here in the browser, following the SQL in your guide. Nothing is sent anywhere.</p></div></div>
+   <label class="li" style="border:0;justify-content:flex-start;gap:12px"><input type="checkbox" data-act="t-nightly"${S.meta.nightly ? ' checked' : ''}><span><b>Nightly expiry refresh</b><br><span class="sm mu">Runs <span class="mono">sp_refresh_all_batch_expiry_statuses()</span> at 00:05 each day. Turn it off, then press Next day, to see stale statuses.</span></span></label>
+   <label class="li" style="justify-content:flex-start;gap:12px"><input type="checkbox" data-act="t-conc"${S.meta.concurrency ? ' checked' : ''}><span><b>Another counter sells first</b><br><span class="sm mu">On your next sale, a second counter buys just enough of your first item to make your bill fall short, so you can watch the rollback.</span></span></label>
+   <div class="acts">${S.meta.offset ? '<button class="btn" data-act="real-date">Back to the real date</button>' : ''}<button class="btn" data-act="reset">${S.ui.resetArm ? 'Press again to erase all changes' : 'Reset sample data'}</button><button class="btn pri" data-act="close">Done</button></div>`;
+}
+
+/* ---------- render ---------- */
+const VIEWS = { overview: vOverview, sale: vSale, sales: vSales, batches: vBatches, receive: vReceive, medicines: vMedicines, suppliers: vSuppliers, expiry: vExpiry, staff: vStaff };
+function render() {
+  const ae = document.activeElement, id = ae && ae.id; let ss = null, se = null;
+  try { ss = ae.selectionStart; se = ae.selectionEnd; } catch (e) { }
+  $('#rail').innerHTML = vRail(); $('#demo').innerHTML = vDemo(); $('#view').innerHTML = VIEWS[S.ui.route]();
+  if (id && !$('#modal').innerHTML) { const el = document.getElementById(id); if (el) { el.focus({ preventScroll: true }); try { if (ss !== null) el.setSelectionRange(ss, se); } catch (e) { } } }
+}
+let tt = null;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 3600); }
+function go(route) { if (location.hash !== '#' + route) location.hash = route; else route_(); }
+function route_() { const r = location.hash.slice(1); S.ui.route = VIEWS[r] ? r : 'overview'; render(); window.scrollTo(0, 0); }
+const setPath = (o, p, v) => { const k = p.split('.'); let x = o; for (let i = 0; i < k.length - 1; i++) x = x[k[i]]; x[k[k.length - 1]] = v; };
+
+/* ---------- actions ---------- */
+const cartLine = (id) => S.ui.cart.lines.find((l) => l.medicine_id === id);
+let busy = false;
+async function doCheckout() {
+  if (busy) return; busy = true;
+  const c = S.ui.cart, items = c.lines.map((l) => ({ medicine_id: l.medicine_id, quantity: l.qty }));
+  let pre = null;
+  if (S.meta.concurrency && !API.on) {
+    S.meta.concurrency = false;
+    for (const it of items) { const p = plan(it.medicine_id, it.quantity); if (p.avail >= it.quantity && p.avail > 0) { const k = Math.max(1, p.avail - it.quantity + 1); const r = processFifoSale('Walk-in customer', [{ medicine_id: it.medicine_id, quantity: k }], { system: true }); pre = { sale_id: r.sale.sale_id, qty: k, name: med(it.medicine_id).medicine_name }; break; } }
+    save();
+  }
+  try { const res = await doSale(c.customer, items); S.ui.cart = { customer: 'Walk-in customer', lines: [], query: '' }; render(); openModal(receiptHTML(res)); }
+  catch (e) { render(); openModal(rollbackHTML(e, pre)); }
+  finally { busy = false; }
+}
+const A = {
+  'next-day': () => { S.meta.offset++; let msg = `Moved to ${fmtLong(today())}.`; if (S.meta.nightly) { const ch = refreshAll(true); msg += ch.length ? ` The nightly refresh changed ${plural(ch.length, 'batch', 'batches')}.` : ' The nightly refresh found no changes.'; } else msg += ' The nightly refresh is off, so saved statuses are now out of date.'; save(); render(); toast(msg); },
+  demo: () => { S.ui.resetArm = false; openModal(demoHTML()); },
+  't-nightly': (el) => { S.meta.nightly = el.checked; save(); render(); },
+  't-conc': (el) => { S.meta.concurrency = el.checked; save(); render(); },
+  'real-date': () => { S.meta.offset = 0; refreshAll(true); save(); closeModal(); render(); toast('Back to the real date. Expiry statuses refreshed.'); },
+  reset: () => { if (!S.ui.resetArm) { S.ui.resetArm = true; openModal(demoHTML()); return; } try { localStorage.removeItem(KEY); } catch (e) { } seed(); save(); S.ui.resetArm = false; S.ui.sel = undefined; S.ui.rcv = null; closeModal(); render(); toast('Sample data restored.'); },
+  close: () => closeModal(),
+  reload: async () => { try { await pull(); render(); toast('Reloaded from the database.'); } catch (e) { toast('Could not reach the server: ' + e.message); } },
+  refresh: async () => { try { const ch = await doRefresh(); render(); toast(ch.length ? `Expiry refresh changed ${plural(ch.length, 'batch', 'batches')}.` : 'Expiry refresh ran. Every status was already correct.'); } catch (e) { toast(e.message); } },
+  add: (el) => { const id = Number(el.dataset.id); if (!cartLine(id)) S.ui.cart.lines.push({ medicine_id: id, qty: 1 }); S.ui.cart.query = ''; render(); const q = document.getElementById('qty-' + id); if (q) q.focus(); },
+  inc: (el) => { const l = cartLine(Number(el.dataset.id)); l.qty = Math.min(999, l.qty + 1); render(); },
+  dec: (el) => { const l = cartLine(Number(el.dataset.id)); l.qty = Math.max(0, l.qty - 1); render(); },
+  rm: (el) => { const id = Number(el.dataset.id); S.ui.cart.lines = S.ui.cart.lines.filter((l) => l.medicine_id !== id); render(); },
+  fix: (el) => { cartLine(Number(el.dataset.id)).qty = Number(el.dataset.n); render(); },
+  'clear-cart': () => { S.ui.cart.lines = []; render(); },
+  'save-sale': () => doCheckout(),
+  'fix-retry': (el) => { const l = cartLine(Number(el.dataset.id)); if (l) l.qty = Number(el.dataset.n); closeModal(); doCheckout(); },
+  'goto-sale': (el) => { const id = Number(el.dataset.id); closeModal(); S.ui.salesMode = 'bills'; S.ui.salesQ = String(id); S.ui.salesRange = 'all'; S.ui.open.add(id); go('sales'); },
+  smode: (el) => { S.ui.salesMode = el.dataset.m; render(); },
+  trace: (el) => { S.ui.salesMode = 'trace'; S.ui.trace = el.dataset.code; go('sales'); },
+  bf: (el) => { S.ui.bf = el.dataset.f; S.ui.sel = undefined; if (S.ui.route === 'batches') render(); },
+  sel: (el) => { const id = Number(el.dataset.id); S.ui.sel = id || null; S.ui.panelMsg = null; render(); },
+  lock: async (el) => { try { await doLock(Number(el.dataset.id), true); S.ui.panelMsg = { ok: true, text: 'Batch locked. Billing will skip it until an admin unlocks it.' }; } catch (e) { S.ui.panelMsg = { ok: false, text: 'Database refused: ' + e.message }; } render(); },
+  unlock: async (el) => { try { await doLock(Number(el.dataset.id), false); S.ui.panelMsg = { ok: true, text: 'Batch unlocked. It can be billed again.' }; } catch (e) { S.ui.panelMsg = { ok: false, text: 'Database refused: ' + e.message }; } render(); },
+  receive: async () => {
+    const f = S.ui.rcv, E = {}, qn = Number(f.qty);
+    if (!f.code.trim()) E.code = 'Enter the batch code.';
+    if (!(Number.isInteger(qn) && qn > 0)) E.qty = 'Enter a whole number above 0.';
+    if (!f.mfg) E.mfg = 'Enter the manufacture date.';
+    if (!f.exp) E.exp = 'Enter the expiry date.';
+    S.ui.rcvErr = E;
+    if (Object.keys(E).length) { render(); const k = Object.keys(E)[0]; const el = document.getElementById('r-' + k); if (el) el.focus(); return; }
+    try {
+      const b = await doInsertBatch({ medicine_id: Number(f.med), supplier_id: Number(f.sup), batch_code: f.code, manufacture_date: f.mfg, expiry_date: f.exp, quantity: qn });
+      S.ui.rcv = Object.assign({}, f, { code: '', qty: '', mfg: '', exp: '' }); S.ui.rcvErr = {};
+      render(); toast(`Saved ${b.batch_code}: ${b.expiry_status === 'ACTIVE' ? 'sellable' : 'locked (' + b.expiry_status.replace('_', ' ').toLowerCase() + ')'}.`);
+    } catch (e) { S.ui.rcvErr = { [e.field || 'code']: e.message }; render(); }
+  },
+  'rcv-reset': () => { S.ui.rcv = Object.assign({}, S.ui.rcv, { code: '', qty: '', mfg: '', exp: '' }); S.ui.rcvErr = {}; render(); },
+  tog: (el) => { const k = el.dataset.k; S.ui[k] = !S.ui[k]; render(); },
+  'add-med': async () => { try { const m = await doInsert('medicines', S.ui.medF); S.ui.medF = { name: '', mfr: '', cat: '', price: '' }; S.ui.medErr = ''; S.ui.addMed = false; render(); toast(`Added ${m.medicine_name}. Receive a batch to make it sellable.`); } catch (e) { S.ui.medErr = e.message; render(); } },
+  'add-sup': async () => { try { const s = await doInsert('suppliers', S.ui.supF); S.ui.supF = { name: '', contact: '', phone: '', lic: '' }; S.ui.supErr = ''; S.ui.addSup = false; render(); toast(`Added ${s.supplier_name}.`); } catch (e) { S.ui.supErr = e.message; render(); } },
+  'add-staff': async () => { try { const s = await doInsert('staff', S.ui.stF); S.ui.stF = { name: '', title: '', dept: 'PHARMACY', hire: '' }; S.ui.stErr = ''; S.ui.addStaff = false; render(); toast(`Added ${s.full_name}.`); } catch (e) { S.ui.stErr = e.message; render(); } },
+  'copy-csv': () => {
+    const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const csv = [['batch_id', 'batch_code', 'medicine_name', 'supplier_name', 'expiry_date', 'days_to_expiry', 'expiry_status', 'is_locked', 'current_stock', 'unit_price', 'stock_value_at_risk'].join(',')]
+      .concat(riskRows().map((b) => [b.batch_id, b.batch_code, b.m.medicine_name, b.s.supplier_name, b.expiry_date, b.d, b.expiry_status, b.is_locked, b.current_stock, b.m.unit_price.toFixed(2), b.value.toFixed(2)].map(q).join(','))).join('\n');
+    try { navigator.clipboard.writeText(csv).then(() => toast('Copied. Paste it into a spreadsheet.'), () => toast('Copying was blocked by the browser.')); } catch (e) { toast('Copying was blocked by the browser.'); }
+  }
+};
+
+/* ---------- events ---------- */
+document.addEventListener('click', (e) => {
+  if (e.target.classList && e.target.classList.contains('scrim')) { closeModal(); return; }
+  const el = e.target.closest('[data-act]'); if (!el || el.type === 'checkbox') return;
+  const fn = A[el.dataset.act]; if (fn) { if (el.tagName !== 'A') e.preventDefault(); fn(el); }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.type === 'checkbox' && t.dataset.act && A[t.dataset.act]) { A[t.dataset.act](t); return; }
+  if (t.id === 'role') { S.role = t.value; S.ui.panelMsg = null; save(); if (API.on) { pull().then(render, (e2) => toast(e2.message)); } render(); toast(`Signed in as ${ROLES[S.role].user}, ${ROLES[S.role].label.toLowerCase()}.`); }
+});
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset.qty) { const l = cartLine(Number(t.dataset.qty)); const n = parseInt(t.value.replace(/\D/g, ''), 10); l.qty = isNaN(n) ? 0 : Math.min(999, n); render(); return; }
+  if (t.dataset.bind) { setPath(S.ui, t.dataset.bind, t.value); if (t.dataset.bind.startsWith('rcv.')) S.ui.rcvErr = {}; render(); }
+});
+document.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset && d.dataset.sale) { const id = Number(d.dataset.sale); d.open ? S.ui.open.add(id) : S.ui.open.delete(id); } }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#modal').innerHTML) closeModal(); });
+window.addEventListener('hashchange', route_);
+
+/* ---------- boot ---------- */
+window.MG = { S, API, processFifoSale, refreshAll, insertBatch, setLock, availableFifo, plan, evaluateBatch, seed, today };
+(async () => {
+  if (/^https?:$/.test(location.protocol)) {
+    try { const o = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } })(); if (o && ROLES[o.role]) S.role = o.role; API.on = true; await pull(); } catch (e) { API.on = false; }
+  }
+  if (!API.on) {
+    if (!load()) { seed(); save(); }
+    if (S.meta.nightly && (!S.meta.lastRefresh || S.meta.lastRefresh.slice(0, 10) < today())) refreshAll(true);
+  }
+  route_();
+})();
+}
+</script>
+</body>
+</html>
